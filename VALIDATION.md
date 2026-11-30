@@ -1,3 +1,9 @@
+---
+noteId: "5bbdfe40ece511f1bdeb6ddb15e9df8a"
+tags: []
+
+---
+
 # Verifica della versione pilota 0.1.0
 
 Data: 26 novembre 2026. Questi risultati descrivono i controlli eseguiti su questa
@@ -125,3 +131,11 @@ che riguarda soltanto la preparazione del pacchetto.
 ## v1.0.6
 
 Presentation-only update: compact English README, icon-only theme switch, removed visible version and local badge. Scientific core and ABIF parser unchanged. All 31 Node tests passed.
+
+## v1.0.7 — Italian / English interface
+
+- Presentation-only localization with an IT/EN selector, independent of the light/dark theme. Italian is the default; the language preference is stored when localStorage is available. Switching languages does not invalidate analysis, reload the page, or change trimming coordinates, selected base or alignment results.
+- Core and ABIF parser are byte-identical to the previous distribution. Export schemas, scientific results and original engine diagnostic strings in JSON/TSV remain unchanged; displayed diagnostics are localized. Native browser file-picker UI is controlled by the operating system/browser.
+- Node.js: 34/34 tests passed (31 existing tests and 3 localization tests). Run `node --test tests/*.test.cjs`.
+- Chromium: HTML was loaded using Playwright's in-memory document API (direct navigation to local files and localhost was blocked by the test environment). Verified IT/EN switching before and after alignment of a local AB1, both help dialogs, translated results/warnings and invalid AB1 error, theme toggle, and header layout at viewport widths 360, 390, 768 and 1280 pixels. The real AB1 retained 857 bases and produced 11 candidate differences; analysis objects remained equal after language switches. No browser page errors were observed.
+- Preference persistence across page reload and native touchscreen behavior were not verified in this environment. Verify them on the deployed HTTPS site and physical devices. No live GitHub deployment was performed.

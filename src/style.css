@@ -102,3 +102,7 @@ main{padding-inline:clamp(26px,4vw,64px)}
 
 /* Compact theme control, aligned right on desktop and mobile. */
 .topinner{flex-wrap:nowrap;align-items:center}.header-tags{width:auto;flex:0 0 auto;margin-left:auto;justify-content:flex-end}#theme-toggle{display:grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0}#theme-toggle svg{width:24px;height:24px;pointer-events:none}#theme-toggle .theme-sun,:root[data-theme=dark] #theme-toggle .theme-moon{display:none}:root[data-theme=dark] #theme-toggle .theme-sun{display:block} 
+
+/* Bilingual interface: keep language and theme controls together. */
+#language-select{width:64px;min-width:64px;height:44px;min-height:44px;padding:0 6px;font-weight:750;text-align:center;border:2px solid var(--edge);background:var(--surface);color:var(--ink);box-shadow:2px 2px 0 var(--shadow);border-radius:0}
+@media(max-width:380px){.topinner{gap:6px;padding-left:10px;padding-right:10px}.header-tags{gap:5px}#language-select{width:48px;min-width:48px;padding:0 2px}#theme-toggle{width:40px;min-width:40px}.brand-name{font-size:20px}.brand small{font-size:6px}}

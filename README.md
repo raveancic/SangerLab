@@ -1,8 +1,8 @@
-# SangerLab v1.0.6
+# SangerLab v1.0.7
 
 SangerLab is a lightweight, browser-based tool for Sanger sequencing analysis, developed for the Conservation Genetics course at the University of Pavia.
 
-The interface is currently in Italian, as the software is designed for practical classes taught in Italian.
+The interface is available in Italian (default, for Italian-taught practical classes) and English. Switch languages at any time using the IT/EN selector.
 
 ## Try it online
 

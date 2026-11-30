@@ -17,6 +17,7 @@ def main():
         'REFERENCE': json.dumps({'name': 'rCRS_15990', 'origin': 15990, 'sequence': reference}),
         'CORE': (source / 'core.js').read_text(),
         'ABIF': (source / 'abif.js').read_text(),
+        'I18N': (source / 'i18n.js').read_text(),
         'APP': (source / 'app.js').read_text(),
     }
     for name, value in pieces.items():

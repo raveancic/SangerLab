@@ -16,19 +16,58 @@
   let palette=chartPalettes.light;
   function readPreference(key){try{return localStorage.getItem(key);}catch{return null;}}
   function savePreference(key,value){try{localStorage.setItem(key,value);}catch{}}
+  let language='it';
+  const t = value => globalThis.SangerI18n.translate(value,language);
+  const locale = () => language==='en'?'en-US':'it-IT';
+  const originals=new WeakMap();
+  const literalNodes=new WeakSet();
+  const originalAttributes=new WeakMap();
+  const literalIds=new Set(['read-name','reference-name']);
+  function localizeNode(node){
+    if(!originals.has(node))originals.set(node,node.nodeValue);
+    node.nodeValue=t(originals.get(node));
+  }
+  function localizeDocument(){
+    const walker=document.createTreeWalker(document.documentElement,NodeFilter.SHOW_TEXT);
+    for(let node=walker.nextNode();node;node=walker.nextNode()){
+      if(literalNodes.has(node)||node.parentElement?.closest('script,style'))continue;
+      localizeNode(node);
+    }
+    for(const e of document.querySelectorAll('[aria-label],[title],[placeholder]')){
+      if(e.id==='theme-toggle')continue;
+      let attrs=originalAttributes.get(e);if(!attrs){attrs={};originalAttributes.set(e,attrs);}
+      for(const a of ['aria-label','title','placeholder'])if(e.hasAttribute(a)){
+        if(!Object.hasOwn(attrs,a))attrs[a]=e.getAttribute(a);
+        e.setAttribute(a,t(attrs[a]));
+      }
+    }
+  }
+  function setText(e,value,localized=true){
+    const raw=String(value??'');const node=document.createTextNode(localized?t(raw):raw);
+    originals.set(node,raw);if(!localized)literalNodes.add(node);e.replaceChildren(node);
+  }
+  function setLanguage(next){
+    language=next==='en'?'en':'it';document.documentElement.lang=language;
+    $('language-select').value=language;localizeDocument();
+    if(state.reference)renderReferenceLabels();if(state.read)renderReadMetadata();
+    // Refresh only the display. Never invalidate the analysis or alter the read.
+    renderStats();if(state.read)refreshTrimLabel();if(state.result)renderResults();
+    applyTheme(document.documentElement.dataset.theme==='dark'?'dark':'light');
+    savePreference('sangerlab-language',language);
+  }
   function applyTheme(theme){
     const dark=theme==='dark';document.documentElement.dataset.theme=dark?'dark':'light';
     palette=chartPalettes[dark?'dark':'light'];Object.assign(colors,{A:palette.A,C:palette.C,G:palette.G,T:palette.T,N:palette.amb,R:palette.amb,Y:palette.amb});
-    const button=$('theme-toggle');button.setAttribute('aria-pressed',String(dark));button.setAttribute('aria-label',dark?'Attiva tema chiaro':'Attiva tema scuro');button.title=button.getAttribute('aria-label');
+    const button=$('theme-toggle');button.setAttribute('aria-pressed',String(dark));button.setAttribute('aria-label',t(dark?'Attiva tema chiaro':'Attiva tema scuro'));button.title=button.getAttribute('aria-label');
     document.querySelector('meta[name="theme-color"]').content=dark?'#303236':'#ffffff';
     drawTrace();renderInspector();if(state.result)renderAlignment();
   }
 
   const state = {read:null,reference:null,origin:bundled.origin,result:null,trimMethod:'Mott',trimCutoff:0.01,autoEmpty:false,
     readHash:null,referenceHash:null,viewStart:0,selected:null,alignmentPage:0,worker:null,run:0,load:0,busy:false,mapping:new Map(),elapsed:null};
-  const number = n => n === null || n === undefined ? '—' : Number(n).toLocaleString('it-IT');
-  const text = (id,value) => { $(id).textContent = value; };
-  const element = (tag,content,className) => {const e=document.createElement(tag);if(content!==undefined)e.textContent=content;if(className)e.className=className;return e;};
+  const number = n => n === null || n === undefined ? '—' : Number(n).toLocaleString(locale());
+  const text = (id,value) => { setText($(id),value,!literalIds.has(id)); };
+  const element = (tag,content,className) => {const e=document.createElement(tag);if(content!==undefined)setText(e,content);if(className)e.className=className;return e;};
   function status(message,type='') { text('status',message); $('status').className='status'+(type?' '+type:''); }
   async function sha256(bytes) {
     if(!globalThis.crypto?.subtle) return null;
@@ -53,7 +92,7 @@
     state.busy=false;state.result=null;state.mapping.clear();state.elapsed=null;
     $('result-content').hidden=true;$('result-empty').hidden=false;
     text('alignment-state','Da allineare');$('alignment-state').className='pill';
-    $('analyze').replaceChildren(document.createTextNode('Allinea alla rCRS →'));
+    text('analyze','Allinea alla rCRS →');
     renderStats();toggleControls();drawTrace();renderInspector();
   }
   function setReference(reference) {
@@ -64,7 +103,10 @@
     state.referenceHash=null;
     const thisReference=reference;
     sha256(new TextEncoder().encode(reference.sequence)).then(hash=>{if(state.reference===thisReference)state.referenceHash=hash;});
-    text('reference-name',reference.name);text('reference-meta',number(N)+' posizioni · origine rCRS '+number(state.origin));
+    text('reference-name',reference.name);renderReferenceLabels();
+  }
+  function renderReferenceLabels(){
+    text('reference-meta',number(N)+' posizioni · origine rCRS '+number(state.origin));
     const join=N-state.origin+1;
     text('coordinate-example',`Prima base FASTA → rCRS ${number(state.origin)}. `+(state.origin===1?'Il FASTA segue la numerazione canonica.':`Basi FASTA ${number(join)} e ${number(join+1)} → rCRS ${number(N)} e 1.`));
   }
@@ -77,12 +119,12 @@
     else if(announce)status(`Trimming Mott p=${cutoff}: conservate le basi ${trim.start+1}–${trim.end}. Controlla i picchi e avvia l'allineamento.`);
     updateTrimInfo();
   }
-  function updateTrimInfo() {
+  function refreshTrimLabel() {
     let r=null;try {r=region();} catch {}
     if(r)text('trim-info',`${number(r.length)} basi conservate · ${r.start} escluse a sinistra, ${state.read.sequence.length-r.end} a destra · ${state.trimMethod}`);
     else text('trim-info','Intervallo non valido o nessun segmento conservato.');
-    renderStats();toggleControls();drawTrace();renderInspector();
   }
+  function updateTrimInfo(){refreshTrimLabel();renderStats();toggleControls();drawTrace();renderInspector();}
   async function loadRead(file) {
     if(!file)return;const token=++state.load;
     if(file.size>64*1024*1024){status('File oltre 64 MiB: scegli un singolo cromatogramma AB1.','error');return;}
@@ -93,7 +135,7 @@
       invalidate();state.read=parsed;state.readHash=hash;state.selected=null;state.autoEmpty=false;
       $('trim-start').max=parsed.sequence.length;$('trim-end').max=parsed.sequence.length;$('jump-base').max=parsed.sequence.length;
       $('trim-start').value=1;$('trim-end').value=parsed.sequence.length;
-      text('read-name',file.name);text('read-meta',`${number(parsed.sequence.length)} basi · ${parsed.tags.baseCalls} / ${parsed.tags.qualities||'Phred assenti'} · 4 canali`);
+      text('read-name',file.name);renderReadMetadata();
       $('trace-empty').hidden=true;
       if(parsed.qualities){trimAuto(false);state.viewStart=Math.max(0,Number($('trim-start').value)-6);}
       else {state.viewStart=0;state.trimMethod='manuale';updateTrimInfo();}
@@ -102,12 +144,16 @@
       syncTraceControls();drawTrace();toggleControls();
     } catch(error){if(token===state.load)status(error.message,'error');}
   }
+  function renderReadMetadata(){
+    const parsed=state.read;
+    text('read-meta',`${number(parsed.sequence.length)} basi · ${parsed.tags.baseCalls} / ${parsed.tags.qualities||'Phred assenti'} · 4 canali`);
+  }
   function renderStats() {
     if(!state.read)return;
     text('stat-length',number(state.read.sequence.length));text('stat-length-note',`Phred ${state.read.qualities?'originali':'non disponibili'} · ${state.read.channelOrder}`);
     let r;try{r=region();}catch{text('stat-trim','—');text('stat-q','—');text('stat-map','—');return;}
     text('stat-trim',number(r.length));text('stat-trim-note',`basi AB1 ${r.start+1}–${r.end}`);
-    if(state.read.qualities){const q=state.read.qualities.slice(r.start,r.end);text('stat-q',(100*q.filter(x=>x>=20).length/q.length).toLocaleString('it-IT',{maximumFractionDigits:1})+'%');text('stat-q-note',`Q ≥ 20 · Q media ${(q.reduce((a,b)=>a+b,0)/q.length).toLocaleString('it-IT',{maximumFractionDigits:1})}`);}
+    if(state.read.qualities){const q=state.read.qualities.slice(r.start,r.end);text('stat-q',(100*q.filter(x=>x>=20).length/q.length).toLocaleString(locale(),{maximumFractionDigits:1})+'%');text('stat-q-note',`Q ≥ 20 · Q media ${(q.reduce((a,b)=>a+b,0)/q.length).toLocaleString(locale(),{maximumFractionDigits:1})}`);}
     else{text('stat-q','—');text('stat-q-note','Phred assenti nel file');}
     if(state.result){const s=state.result.summary;text('stat-map',`${number(s.rcrsStart)} → ${number(s.rcrsEnd)}`);text('stat-map-note',s.accepted?(s.wrapsRcrs?'attraversa 16.569 → 1':'nell’orientamento della reference'):'ipotesi non accettata: vedi avvisi');}
     else{text('stat-map','—');text('stat-map-note','disponibili dopo l’allineamento');}
@@ -152,9 +198,9 @@
     ctx.fillStyle=palette.label;ctx.font='8px system-ui';ctx.textAlign='left';ctx.fillText('AB1',3,15);
     ctx.fillText('rCRS',3,29);
     ctx.font='bold 11px Arial';ctx.fillStyle=palette.refLabel;ctx.fillText('Reference',4,47);
-    ctx.fillStyle=palette.ink;ctx.fillText('Campione',4,65);
-    if(aligned){ctx.font='bold 10px Arial';ctx.fillStyle=palette.marker;ctx.fillText('Differenze',4,85);}
-    if(!aligned){ctx.font='11px Arial';ctx.fillStyle=palette.refLabel;ctx.fillText('Premi Allinea alla rCRS per visualizzare le basi di riferimento',left+5,47);}
+    ctx.fillStyle=palette.ink;ctx.fillText(t('Campione'),4,65);
+    if(aligned){ctx.font='bold 10px Arial';ctx.fillStyle=palette.marker;ctx.fillText(t('Differenze'),4,85);}
+    if(!aligned){ctx.font='11px Arial';ctx.fillStyle=palette.refLabel;ctx.fillText(t('Premi Allinea alla rCRS per visualizzare le basi di riferimento'),left+5,47);}
     ctx.strokeStyle=palette.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,241);ctx.lineTo(right,241);ctx.moveTo(left,314);ctx.lineTo(right,314);ctx.stroke();
     const y=value=>239-(value-minimum)/(maximum-minimum)*144;
     ctx.save();ctx.beginPath();ctx.rect(left,92,width,152);ctx.clip();
@@ -206,7 +252,7 @@
     if(!state.read||state.selected===null){box.replaceChildren(element('span','Seleziona una base nel cromatogramma. Le barre inferiori rappresentano i Phred score originali; la linea tratteggiata indica Q20.','muted'));return;}
     const i=state.selected,read=state.read,q=read.qualities?.[i],c=state.mapping.get(i);
     const shown=traceReversed()?Core.reverseComplement(read.sequence[i]):read.sequence[i];
-    const fields=[['Base visualizzata',shown],['Posizione AB1',String(i+1)],['Phred originale',q===undefined?'assente':'Q'+q],['P(errore) nominale',q===undefined?'—':(100*Math.pow(10,-q/10)).toLocaleString('it-IT',{maximumSignificantDigits:3})+'%'],['Posizione rCRS',c?(c.rcrsPos===null?'inserzione':String(c.rcrsPos)):'non allineata'],['Posizione FASTA',c?(c.fastaPos===null?'inserzione':String(c.fastaPos)):'—']];
+    const fields=[['Base visualizzata',shown],['Posizione AB1',String(i+1)],['Phred originale',q===undefined?'assente':'Q'+q],['P(errore) nominale',q===undefined?'—':(100*Math.pow(10,-q/10)).toLocaleString(locale(),{maximumSignificantDigits:3})+'%'],['Posizione rCRS',c?(c.rcrsPos===null?'inserzione':String(c.rcrsPos)):'non allineata'],['Posizione FASTA',c?(c.fastaPos===null?'inserzione':String(c.fastaPos)):'—']];
     if(c&&state.result.summary.accepted)fields.push(['Base reference (rCRS)',c.refBase],['Campione nel verso rCRS',c.readBase]);
     box.replaceChildren();fields.forEach(([label,value],index)=>{const item=element('div',undefined,'inspect-item');item.append(element('small',label));const strong=element('strong',value,index===0?'base-large':'');if(index===0)strong.style.color=colors[shown]||palette.amb;item.append(strong);box.append(item);});
     if(traceReversed())box.append(element('span','Base nel file AB1 originale: '+read.sequence[i]+'. La traccia visualizzata è in reverse complement.','small muted'));
@@ -237,7 +283,7 @@
     const result=state.result,s=result.summary;$('result-empty').hidden=true;$('result-content').hidden=false;
     text('alignment-state',s.accepted?'Allineato · da revisionare':'Non accettato');$('alignment-state').className='pill '+(s.accepted?'ok':'warn');
     const summary=$('alignment-summary');summary.replaceChildren();
-    for(const [label,value] of [['Orientamento',result.orientation==='forward'?'forward':'reverse complement'],['Identità',(100*s.identity).toLocaleString('it-IT',{maximumFractionDigits:2})+'%'],['Basi della lettura',number(s.readLength)],['Score',String(result.score)],['Passaggio origine',s.wrapsRcrs?'16.569 → 1':'no']]){const span=element('span',label+': ');span.append(element('strong',value));summary.append(span);}
+    for(const [label,value] of [['Orientamento',result.orientation==='forward'?'forward':'reverse complement'],['Identità',(100*s.identity).toLocaleString(locale(),{maximumFractionDigits:2})+'%'],['Basi della lettura',number(s.readLength)],['Score',String(result.score)],['Passaggio origine',s.wrapsRcrs?'16.569 → 1':'no']]){const span=element('span',label+': ');span.append(element('strong',value));summary.append(span);}
     const warnings=$('result-warnings');warnings.replaceChildren();for(const warning of result.warnings)warnings.append(element('p',warning));
     if(result.variants.some(v=>v.quality!==null&&v.quality>=20&&v.quality<30))warnings.append(element('p','Alcune differenze hanno Q fra 20 e 29. Meritano una revisione particolarmente attenta dei picchi.'));
     text('variant-count',result.variants.length);renderVariants();renderAlignment();
@@ -276,7 +322,7 @@
   const cell=value=>String(value??'').replace(/[\t\r\n]/g,' ');
   const tsv=rows=>rows.map(row=>row.map(cell).join('\t')).join('\n')+'\n';
   function report() {
-    return {tool:'SangerLab',version:'1.0.6',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
+    return {tool:'SangerLab',version:'1.0.7',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
   }
   function exportResults(kind) {
     if(!state.result)return;const name=cleanName(state.read.fileName),r=state.result,s=r.summary,trim=state.analysisTrim;
@@ -389,9 +435,11 @@
   const drop=$('read-drop');for(const name of ['dragenter','dragover'])drop.addEventListener(name,e=>{e.preventDefault();drop.classList.add('dragging');});
   for(const name of ['dragleave','drop'])drop.addEventListener(name,e=>{e.preventDefault();drop.classList.remove('dragging');if(name==='drop')loadRead(e.dataTransfer.files[0]);});
   $('theme-toggle').addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';applyTheme(next);savePreference('sangerlab-theme',next);});
+  $('language-select').addEventListener('change',event=>setLanguage(event.target.value));
   applyTheme(readPreference('sangerlab-theme')==='dark'?'dark':'light');
   new ResizeObserver(()=>drawTrace()).observe($('trace-canvas'));
   setReference({name:bundled.name,sequence:bundled.sequence});
+  setLanguage(readPreference('sangerlab-language')==='en'?'en':'it');
   // Read-only snapshot for reproducible browser QA; no internal ABI metadata exposed.
   globalThis.SangerLab={getReport:()=>state.result?report():null};
 })();

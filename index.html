@@ -137,6 +137,10 @@ main{padding-inline:clamp(26px,4vw,64px)}
 
 /* Compact theme control, aligned right on desktop and mobile. */
 .topinner{flex-wrap:nowrap;align-items:center}.header-tags{width:auto;flex:0 0 auto;margin-left:auto;justify-content:flex-end}#theme-toggle{display:grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0}#theme-toggle svg{width:24px;height:24px;pointer-events:none}#theme-toggle .theme-sun,:root[data-theme=dark] #theme-toggle .theme-moon{display:none}:root[data-theme=dark] #theme-toggle .theme-sun{display:block} 
+
+/* Bilingual interface: keep language and theme controls together. */
+#language-select{width:64px;min-width:64px;height:44px;min-height:44px;padding:0 6px;font-weight:750;text-align:center;border:2px solid var(--edge);background:var(--surface);color:var(--ink);box-shadow:2px 2px 0 var(--shadow);border-radius:0}
+@media(max-width:380px){.topinner{gap:6px;padding-left:10px;padding-right:10px}.header-tags{gap:5px}#language-select{width:48px;min-width:48px;padding:0 2px}#theme-toggle{width:40px;min-width:40px}.brand-name{font-size:20px}.brand small{font-size:6px}}
 </style>
 </head>
 <body>
@@ -175,7 +179,7 @@ main{padding-inline:clamp(26px,4vw,64px)}
       </svg>
       <span class="brand-name">SangerLab<small>GENETICA DELLA CONSERVAZIONE</small></span>
     </a>
-    <div class="header-tags"><button type="button" id="theme-toggle" class="button small-button" aria-label="Attiva tema scuro" title="Attiva tema scuro" aria-pressed="false"><svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/></svg><svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg></button></div>
+    <div class="header-tags"><select id="language-select" aria-label="Lingua" title="Lingua"><option value="it">IT</option><option value="en">EN</option></select><button type="button" id="theme-toggle" class="button small-button" aria-label="Attiva tema scuro" title="Attiva tema scuro" aria-pressed="false"><svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/></svg><svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg></button></div>
   </div></header>
   <main id="main">
     <section class="hero">
@@ -752,6 +756,314 @@ global.SangerAbif = api;
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
 </script>
+  <script>/* SangerLab presentation-only translations. The analysis engine is language-independent. */
+(function () {
+  "use strict";
+  const messages = {
+  "SangerLab · D-loop e coordinate rCRS": "SangerLab · D-loop and rCRS coordinates",
+  "GENETICA DELLA CONSERVAZIONE": "CONSERVATION GENETICS",
+  "Analisi di sequenze Sanger": "Sanger sequencing analysis",
+  "Controllo qualità, trimming e allineamento del DNA mitocondriale umano alla rCRS.": "Quality control, trimming and alignment of human mitochondrial DNA to the rCRS.",
+  "16.569 posizioni": "16,569 positions",
+  "REFERENCE CIRCOLARE": "CIRCULAR REFERENCE",
+  "15.990 → 16.569": "15,990 → 16,569",
+  "1 → 15.989": "1 → 15,989",
+  "Reference iniziale: rCRS_15990": "Default reference: rCRS_15990",
+  "NC_012920.1 · rotazione verificata": "NC_012920.1 · verified rotation",
+  "Carica un file .ab1 per cominciare. La reference rCRS ruotata è già disponibile.": "Load an .ab1 file to begin. The rotated rCRS reference is already available.",
+  "File e parametri di analisi": "Files and analysis settings",
+  "File elaborati in memoria, senza invio a server": "Files processed locally in memory, never uploaded",
+  "Cromatogramma Sanger": "Sanger chromatogram",
+  "Apri il file originale prodotto dal sequenziatore.": "Open the original file produced by the sequencer.",
+  "Apri .ab1": "Open .ab1",
+  "16.569 posizioni · origine rCRS 15.990": "16,569 positions · rCRS origin 15,990",
+  "Cambia FASTA": "Change FASTA",
+  "Come viene verificata la reference?": "How is the reference verified?",
+  "Il FASTA deve contenere la rCRS completa NC_012920.1, originale o ruotata. La sequenza viene confrontata base per base con la rCRS inclusa nel tool: l'origine viene ricavata dalla sequenza, mai dal solo nome. Si conserva anche la N convenzionale in posizione 3107. Reference differenti o frammentarie sono rifiutate in questa versione.": "The FASTA must contain the complete NC_012920.1 rCRS, either in its original orientation or circularly rotated. The sequence is compared base by base with the bundled rCRS: the origin is inferred from the sequence, not its name. The conventional N at position 3107 is retained. Other or partial references are rejected in this version.",
+  "Ripristina rCRS_15990": "Restore rCRS_15990",
+  "Trimming automatico": "Automatic trimming",
+  "Mott · p = 0,05 (meno restrittivo)": "Mott · p = 0.05 (less stringent)",
+  "Mott · p = 0,01": "Mott · p = 0.01",
+  "Mott · p = 0,001 (più restrittivo)": "Mott · p = 0.001 (more stringent)",
+  "Seleziona il segmento con miglior punteggio cumulativo.": "Selects the segment with the highest cumulative score.",
+  "Prima base conservata": "First retained base",
+  "Posizione originale AB1, inclusa.": "Original AB1 position, inclusive.",
+  "Ultima base conservata": "Last retained base",
+  "Orientamento": "Orientation",
+  "Automatico · confronta entrambi": "Automatic · compare both",
+  "Come nel file AB1": "As in AB1 file",
+  "L'allineamento segue il verso della reference.": "Alignment follows the reference orientation.",
+  "Ricalcola trimming": "Recalculate trimming",
+  "Conserva tutte le basi": "Keep all bases",
+  "Il trimming sarà proposto al caricamento.": "Trimming will be suggested when the read is loaded.",
+  "Allinea alla rCRS": "Align to rCRS",
+  "Allinea alla rCRS →": "Align to rCRS →",
+  "Il trimming Mott rimuove le estremità sfavorevoli: può conservare singole basi con Q bassa all'interno del segmento. Nessuna base viene corretta automaticamente.": "Mott trimming removes low-scoring ends but may retain individual low-Q bases within the segment. No bases are automatically corrected.",
+  "Lettura originale": "Original read",
+  "basi chiamate nel file": "bases called in the file",
+  "Segmento conservato": "Retained segment",
+  "dopo il trimming": "after trimming",
+  "Qualità nel segmento": "Segment quality",
+  "percentuale di basi con Q ≥ 20": "percentage of bases with Q ≥ 20",
+  "Coordinate rCRS": "rCRS coordinates",
+  "disponibili dopo l'allineamento": "available after alignment",
+  "Cromatogramma e qualità": "Chromatogram and quality",
+  "Basi in vista": "Bases in view",
+  "Vai alla base AB1": "Go to AB1 base",
+  "Vai": "Go",
+  "In attesa di un cromatogramma": "Waiting for a chromatogram",
+  "Reference rCRS": "rCRS reference",
+  "· Le basi di riferimento compaiono nella riga viola sopra le basi del campione dopo l’allineamento.": "· Reference bases appear in the purple row above the sample bases after alignment.",
+  "= differenza candidata;": "= candidate difference;",
+  "= base ambigua.": "= ambiguous base.",
+  "Nessun cromatogramma caricato.": "No chromatogram loaded.",
+  "Carica un .ab1 e tocca una base per ispezionarla.": "Load an .ab1 file and tap a base to inspect it.",
+  "Scorri direttamente sul cromatogramma: due dita sul trackpad, trascinamento con il mouse o swipe orizzontale. Clicca o tocca una base per ispezionarla.": "Scroll directly on the chromatogram: two fingers on the trackpad, drag with the mouse, or swipe horizontally. Click or tap a base to inspect it.",
+  "Scorri lungo la lettura": "Scroll along the read",
+  "Seleziona una base nel cromatogramma. Le barre inferiori rappresentano i Phred score originali; la linea tratteggiata indica Q20.": "Select a base in the chromatogram. The lower bars show the original Phred scores; the dashed line marks Q20.",
+  "Reference e campione allineato disponibili dopo l’allineamento.": "Reference and aligned sample available after alignment.",
+  "Traccia nel verso rCRS dopo un allineamento accettato; prima, nel verso originale AB1.": "Trace in rCRS orientation after an accepted alignment; otherwise, in the original AB1 orientation.",
+  "Zone grigie = escluse dal trimming · Q < 20 = qualità bassa": "Grey regions = excluded by trimming · Q < 20 = low quality",
+  "Allineamento e differenze": "Alignment and differences",
+  "Da allineare": "Not aligned",
+  "Dopo il controllo del trimming, premi": "After checking the trimming, click",
+  ". Il programma cerca entrambe le orientazioni su una reference circolare.": ". The program can compare both orientations against a circular reference.",
+  "Differenze": "Differences",
+  "Allineamento base per base": "Base-by-base alignment",
+  "Differenze candidate rispetto alla reference. Tocca «Vedi picco» per tornare alla traccia. La qualità è quella della chiamata nel file, non una probabilità di variante.": "Candidate differences from the reference. Tap “View peak” to return to the trace. Quality refers to the original base call, not the probability of a variant.",
+  "Tipo": "Type",
+  "Ref → lettura": "Ref → read",
+  "Valutazione": "Assessment",
+  "Traccia": "Trace",
+  "Nessuna differenza nel segmento allineato.": "No differences in the aligned segment.",
+  "← Precedenti": "← Previous",
+  "Successive →": "Next →",
+  "Scorri orizzontalmente se necessario. Le celle viola indicano differenze; quelle tratteggiate, qualità bassa. «+» = inserzione nella lettura; «−» = gap.": "Scroll horizontally if needed. Purple cells indicate differences; dashed cells indicate low quality. “+” = insertion in the read; “−” = gap.",
+  "ESPORTA": "EXPORT",
+  "Lettura FASTA": "Read FASTA",
+  "Allineamento FASTA": "Alignment FASTA",
+  "Differenze TSV": "Differences TSV",
+  "Qualità TSV": "Quality TSV",
+  "Report JSON": "JSON report",
+  "Il FASTA contiene la lettura rifilata nell'orientamento della reference. Non è un consenso di più letture. Le regioni senza dati non vengono riempite con basi della reference.": "The FASTA contains the trimmed read in the reference orientation. It is not a consensus of multiple reads. Regions without data are not filled with reference bases.",
+  "Come leggere i risultati": "How to interpret the results",
+  "Una differenza è una candidata da controllare sul cromatogramma. Q20 corrisponde nominalmente a una probabilità di errore di chiamata dell'1%; Q30 allo 0,1%. Un Q elevato da solo non dimostra che una variante sia biologica.": "A difference is a candidate to be checked in the chromatogram. Q20 nominally corresponds to a 1% base-call error probability; Q30 to 0.1%. A high Q alone does not establish that a variant is biological.",
+  "Le inserzioni e le delezioni sono riportate con le basi di riferimento che le precedono e le seguono. Nelle ripetizioni, la posizione di un indel può non essere unica: la tabella non applica una nomenclatura mitocondriale standardizzata.": "Insertions and deletions are reported with the preceding and following reference bases. In repeats, an indel may have more than one equivalent placement: the table does not apply standardized mitochondrial nomenclature.",
+  "Metodo, ambito e riproducibilità": "Method, scope and reproducibility",
+  "Allineamento semiglobale con gap affini: tutta la lettura conservata è allineata a un tratto della reference. Match +2, mismatch −3, apertura gap −6, estensione −1. La reference duplicata consente il passaggio attraverso l'origine; la numerazione viene poi riportata modulo 16.569.": "Semiglobal alignment with affine gap penalties: the entire retained read is aligned to a segment of the reference. Match +2, mismatch −3, gap opening −6, extension −1. The doubled reference allows alignments across the origin; coordinates are then mapped modulo 16,569.",
+  "Questa versione analizza una lettura alla volta. Non richiama i picchi, non misura l'eteroplasmia, non costruisce un consenso forward/reverse e non assegna aplogruppi. I Phred sono quelli già presenti nel file AB1.": "This version analyzes one read at a time. It does not recall bases from peaks, estimate heteroplasmy, build a forward/reverse consensus or assign haplogroups. Phred scores are taken from the AB1 file.",
+  "Codice open source MIT. Parser adattato da": "MIT-licensed open-source code. Parser adapted from",
+  ". Nessuna libreria esterna caricata, nessun account, nessun caricamento dei dati su server. Ricaricando la pagina si perde la sessione: esporta i risultati per conservarli.": ". No external libraries are loaded, no account is required, and no data are uploaded. Reloading the page clears the session: export results to keep them.",
+  "Come funziona il trimming?": "How does trimming work?",
+  "Il trimming esclude le estremità della lettura Sanger in cui le chiamate delle basi sono meno affidabili. SangerLab usa una variante dell'algoritmo": "Trimming excludes the ends of the Sanger read where base calls are less reliable. SangerLab uses a variant of the",
+  ", basata sui punteggi Phred già presenti nel file AB1.": "algorithm, based on the Phred scores already stored in the AB1 file.",
+  "Come viene scelto il segmento?": "How is the segment selected?",
+  "Per ogni base, converte la qualità Q in probabilità nominale di errore: P = 10": "For each base, convert quality Q to a nominal error probability: P = 10",
+  "Calcola il punteggio della base:": "Calculate the base score:",
+  ", dove p è il cutoff scelto nel menu.": ", where p is the cutoff selected in the menu.",
+  "Conserva il segmento contiguo con la somma positiva più alta dei punteggi. Se non esiste un segmento con somma positiva, non propone alcun intervallo.": "Retain the contiguous segment with the highest positive sum of scores. If no segment has a positive sum, no interval is suggested.",
+  "Punteggio per base = p − 10": "Score per base = p − 10",
+  "Significato del cutoff Mott": "Meaning of the Mott cutoff",
+  "Qualità di pareggio": "Break-even quality",
+  "Effetto atteso": "Expected effect",
+  "0,05 (5%)": "0.05 (5%)",
+  "Meno restrittivo": "Less stringent",
+  "0,01 (1%)": "0.01 (1%)",
+  "Intermedio (predefinito)": "Intermediate (default)",
+  "0,001 (0,1%)": "0.001 (0.1%)",
+  "Più restrittivo": "More stringent",
+  "Attenzione:": "Note:",
+  "la qualità di pareggio è quella per cui il contributo della singola base è zero, non un filtro rigido. Anche basi con qualità inferiore possono rimanere all'interno del segmento, se compensate da basi di qualità elevata. Il cutoff non è una probabilità di errore dell'intero segmento.": "the break-even quality gives a base a score of zero; it is not a hard filter. Lower-quality bases may remain within the segment if compensated by high-quality bases. The cutoff is not the error probability of the entire segment.",
+  "Come controllare il risultato?": "How to check the result?",
+  "Le regioni escluse appaiono in grigio nel cromatogramma. Puoi cambiare il cutoff, oppure modificare manualmente la prima e l'ultima base conservata (posizioni AB1 incluse). Controlla sempre i picchi e le basi a bassa qualità prima di allineare. Il file originale non viene modificato.": "Excluded regions appear grey in the chromatogram. You can change the cutoff or manually adjust the first and last retained bases (inclusive AB1 positions). Always check peaks and low-quality bases before aligning. The original file is not modified.",
+  "Che cos'è il Phred score?": "What is a Phred score?",
+  "Il punteggio Phred (Q) esprime su scala logaritmica la probabilità nominale che una base sia stata chiamata in modo errato dal basecaller. Più alto è Q, più affidabile è la chiamata, se i punteggi sono ben calibrati.": "The Phred score (Q) expresses, on a logarithmic scale, the nominal probability that the basecaller called a base incorrectly. Higher Q indicates a more reliable call when scores are well calibrated.",
+  "errore": "error",
+  "Qualità e probabilità di errore per base": "Quality and error probability per base",
+  "Probabilità di errore": "Error probability",
+  "Accuratezza nominale": "Nominal accuracy",
+  "0,1%": "0.1%",
+  "99,9%": "99.9%",
+  "0,01%": "0.01%",
+  "99,99%": "99.99%",
+  "Nel grafico, la linea tratteggiata indica Q20. Le barre viola rappresentano Q ≥ 20, quelle arancioni Q < 20. La percentuale di qualità nel riepilogo è la frazione di basi conservate con Q ≥ 20, non l'accuratezza complessiva della lettura.": "In the plot, the dashed line marks Q20. Purple bars represent Q ≥ 20, orange bars Q < 20. The quality percentage in the summary is the fraction of retained bases with Q ≥ 20, not the overall read accuracy.",
+  "I Phred sono quelli originali del file AB1: SangerLab non li ricalcola dall'altezza dei picchi. Una base con Q elevato non dimostra da sola che la differenza dalla reference sia una variante biologica. Controlla il cromatogramma.": "Phred scores are the original values in the AB1 file: SangerLab does not recalculate them from peak height. A high-Q base alone does not establish that a difference from the reference is biological. Check the chromatogram.",
+  "SangerLab, inizio": "SangerLab, home",
+  "Attiva tema scuro": "Switch to dark mode",
+  "Attiva tema chiaro": "Switch to light mode",
+  "Il DNA mitocondriale è circolare": "Mitochondrial DNA is circular",
+  "Carica cromatogramma AB1": "Load AB1 chromatogram",
+  "Carica reference FASTA": "Load FASTA reference",
+  "Come funziona il trimming Mott?": "How does Mott trimming work?",
+  "Riepilogo analisi": "Analysis summary",
+  "Come si interpretano i punteggi Phred?": "How are Phred scores interpreted?",
+  "Tratto precedente": "Previous segment",
+  "Tratto successivo": "Next segment",
+  "Cromatogramma, basi della reference e del campione, barre di qualità. Tocca un picco per leggere i dettagli.": "Chromatogram, reference and sample bases, and quality bars. Tap a peak for details.",
+  "Posizione della finestra del cromatogramma": "Chromatogram viewport position",
+  "Risultati": "Results",
+  "Chiudi spiegazione del trimming": "Close trimming explanation",
+  "Chiudi spiegazione della qualità": "Close quality explanation",
+  "Lingua": "Language",
+  "Carica prima un cromatogramma.": "Load a chromatogram first.",
+  "Il FASTA non è una rotazione esatta di NC_012920.1. Non posso assegnare automaticamente coordinate rCRS affidabili. La reference precedente resta selezionata.": "The FASTA is not an exact rotation of NC_012920.1. Reliable rCRS coordinates cannot be assigned automatically. The previous reference remains selected.",
+  "Il FASTA segue la numerazione canonica.": "The FASTA follows canonical numbering.",
+  "Nessun segmento ha un punteggio Mott positivo. Controlla le qualità; puoi impostare manualmente un intervallo per ispezionarlo.": "No segment has a positive Mott score. Check the quality scores; you can manually select an interval to inspect it.",
+  "Intervallo non valido o nessun segmento conservato.": "Invalid interval or no retained segment.",
+  "File oltre 64 MiB: scegli un singolo cromatogramma AB1.": "File exceeds 64 MiB: select a single AB1 chromatogram.",
+  "Lettura del file AB1 e delle qualità…": "Reading AB1 file and quality scores…",
+  "Phred assenti nel file": "No Phred scores in file",
+  "disponibili dopo l’allineamento": "available after alignment",
+  "attraversa 16.569 → 1": "crosses 16,569 → 1",
+  "nell’orientamento della reference": "in reference orientation",
+  "ipotesi non accettata: vedi avvisi": "alignment not accepted: see warnings",
+  "Campione": "Sample",
+  "Premi Allinea alla rCRS per visualizzare le basi di riferimento": "Click Align to rCRS to display reference bases",
+  "Cromatogramma e campione in reverse complement, nel verso rCRS. Le posizioni AB1 originali decrescono.": "Chromatogram and sample shown as reverse complement, in rCRS orientation. Original AB1 positions decrease.",
+  "Cromatogramma e campione nel verso rCRS (forward).": "Chromatogram and sample in rCRS orientation (forward).",
+  "Riga Reference = basi rCRS allineate; · = base AB1 non allineata; − = gap nella reference. * = differenza candidata (sostituzione o indel); ? = base ambigua; D = delezione tra picchi (dettagli nella tabella allineamento).": "Reference row = aligned rCRS bases; · = unaligned AB1 base; − = gap in the reference. * = candidate difference (substitution or indel); ? = ambiguous base; D = deletion between peaks (details in the alignment table).",
+  "Allineamento non accettato: confronto non mostrato nel cromatogramma.": "Alignment not accepted: comparison not shown in the chromatogram.",
+  "Base visualizzata": "Displayed base",
+  "Posizione AB1": "AB1 position",
+  "Phred originale": "Original Phred",
+  "assente": "missing",
+  "P(errore) nominale": "Nominal P(error)",
+  "Posizione rCRS": "rCRS position",
+  "inserzione": "insertion",
+  "non allineata": "not aligned",
+  "Posizione FASTA": "FASTA position",
+  "Base reference (rCRS)": "Reference base (rCRS)",
+  "Campione nel verso rCRS": "Sample in rCRS orientation",
+  "Phred assenti: non è possibile eseguire questa analisi con qualità.": "Phred scores are missing: quality-aware analysis is unavailable.",
+  "Allineamento in corso…": "Aligning…",
+  "Allineamento circolare in corso. Confronto della lettura e del reverse complement…": "Circular alignment in progress. Comparing the read and its reverse complement…",
+  "Allineamento non accettato dalle soglie di controllo. Esamina gli avvisi e il trimming.": "Alignment did not pass the acceptance thresholds. Review the warnings and trimming.",
+  "Il browser non ha completato il calcolo. Prova a ricaricare il file o apri il tool da un sito HTTPS.": "The browser did not complete the calculation. Try reloading the file or opening the tool on an HTTPS site.",
+  "Allineato · da revisionare": "Aligned · review required",
+  "Non accettato": "Not accepted",
+  "Identità": "Identity",
+  "Basi della lettura": "Read bases",
+  "Passaggio origine": "Origin crossing",
+  "Orientamento:": "Orientation:",
+  "Identità:": "Identity:",
+  "Basi della lettura:": "Read bases:",
+  "Passaggio origine:": "Origin crossing:",
+  "16.569 → 1": "16,569 → 1",
+  "Alcune differenze hanno Q fra 20 e 29. Meritano una revisione particolarmente attenta dei picchi.": "Some differences have Q between 20 and 29. Inspect their peaks particularly carefully.",
+  "Qualità bassa · rivedere": "Low quality · review",
+  "Q20–29 · rivedere": "Q20–29 · review",
+  "Candidata · verificare il picco": "Candidate · check peak",
+  "Base ambigua · non risolta": "Ambiguous base · unresolved",
+  "Ripetizione · posizione non univoca": "Repeat · non-unique placement",
+  "Indel · rappresentazione non normalizzata": "Indel · non-normalized representation",
+  "coordinate fra le due ancore": "coordinates between the two anchors",
+  "Q dei fianchi": "flanking Q",
+  "Vedi picco": "View peak",
+  "Lettura": "Read",
+  "FASTA troppo grande per questa versione mtDNA.": "FASTA too large for this mtDNA version.",
+  "Reference rCRS_15990 ripristinata.": "Reference rCRS_15990 restored.",
+  "Intervallo modificato. Premi «Allinea alla rCRS» per aggiornare i risultati.": "Interval changed. Click “Align to rCRS” to update the results.",
+  "Orientamento modificato. Ricalcola l’allineamento.": "Orientation changed. Recalculate the alignment.",
+  "Tutte le basi sono conservate. Controlla le estremità prima di allineare.": "All bases retained. Check the ends before aligning.",
+  "manuale": "manual",
+  "nessuno": "none",
+  "Entrambi gli orientamenti hanno lo stesso punteggio; orientamento da verificare.": "Both orientations have the same score; verify orientation.",
+  "Più posizionamenti hanno lo stesso punteggio; verificare la specificità della read.": "Multiple placements have the same score; check read specificity.",
+  "Almeno un indel cade in una ripetizione: la posizione mostrata dipende dall’allineamento e non è normalizzata.": "At least one indel lies in a repeat: its displayed position depends on the alignment and is not normalized.",
+  "Nessuna base della reference allineata.": "No reference bases aligned.",
+  "FASTA: contenuto non testuale.": "FASTA: non-text content.",
+  "Caricare una reference FASTA con una sola sequenza.": "Load a FASTA reference containing a single sequence.",
+  "FASTA: intestazione vuota.": "FASTA: empty header.",
+  "FASTA: manca la prima intestazione >nome.": "FASTA: first >name header missing.",
+  "FASTA: nessuna sequenza presente.": "FASTA: no sequence found.",
+  "Il numero di qualità Phred deve corrispondere alle basi.": "The number of Phred scores must match the number of bases.",
+  "Il cutoff Mott deve essere compreso tra 0 e 1, estremi esclusi.": "The Mott cutoff must be between 0 and 1, exclusive.",
+  "Traceback non valido: stato match senza reference.": "Invalid traceback: match state without reference.",
+  "Traceback non valido: delezione senza reference.": "Invalid traceback: deletion without reference.",
+  "Traceback non valido.": "Invalid traceback.",
+  "La coordinata rCRS della prima base deve essere un intero da 1 alla lunghezza della reference.": "The rCRS coordinate of the first base must be an integer from 1 to the reference length.",
+  "Orientamento non valido.": "Invalid orientation.",
+  "trimStart deve essere un indice zero-based non negativo.": "trimStart must be a non-negative zero-based index.",
+  "Punteggi di allineamento non validi.": "Invalid alignment scores.",
+  "Soglie di controllo non valide.": "Invalid acceptance thresholds.",
+  "Per questa versione la read deve essere più corta o uguale alla reference circolare.": "In this version the read must not exceed the circular reference length.",
+  "Allineamento esteso oltre un giro della reference: verificare read, trimming e parametri.": "Alignment extends beyond one reference rotation: check the read, trimming and settings.",
+  "File AB1 vuoto, troppo corto o non valido.": "AB1 file is empty, too short or invalid.",
+  "File AB1 oltre il limite di 64 MiB di questa versione.": "AB1 file exceeds the 64 MiB limit of this version.",
+  "Stringa AB1 Pascal incompleta.": "Incomplete AB1 Pascal string.",
+  "Formato PCON non supportato: attesi byte.": "Unsupported PCON format: expected bytes.",
+  "Dato numerico AB1 non finito.": "Non-finite AB1 numeric value.",
+  "Firma ABIF assente: selezionare un file .ab1 valido.": "Missing ABIF signature: select a valid .ab1 file.",
+  "Numero di elementi ABIF non valido.": "Invalid number of ABIF elements.",
+  "FWO_1 assente: ordine dei canali non determinabile.": "FWO_1 missing: channel order cannot be determined.",
+  "Ordine dei quattro canali FWO_1 non valido.": "Invalid FWO_1 four-channel order.",
+  "I quattro canali del cromatogramma hanno lunghezze diverse o sono vuoti.": "The four chromatogram channels have different lengths or are empty.",
+  "PBAS2/PLOC2 assenti: letti PBAS1/PLOC1, che possono contenere modifiche precedenti.": "PBAS2/PLOC2 missing: PBAS1/PLOC1 used, which may contain previous edits.",
+  "Coppia coerente PBAS/PLOC assente: file AB1 non analizzato o incompleto.": "No consistent PBAS/PLOC pair: AB1 file is unanalyzed or incomplete.",
+  "Sequenza ABI vuota o contenente caratteri non IUPAC.": "ABI sequence is empty or contains non-IUPAC characters.",
+  "Numero di basi e coordinate dei picchi non coincidente.": "The number of bases and peak coordinates does not match.",
+  "Coordinate dei picchi fuori intervallo o non ordinate.": "Peak coordinates are out of range or unsorted.",
+  "Numero di qualità PCON e di basi non coincidente.": "The number of PCON quality scores and bases does not match.",
+  "Base IUPAC ambigua nella read o nella reference; nessuna chiamata di SNP definita.": "Ambiguous IUPAC base in read or reference; no definite SNP call.",
+  "Differenza in una base di bassa qualità: controllare il cromatogramma.": "Difference at a low-quality base: check the chromatogram.",
+  "Differenza rispetto alla reference; controllare il cromatogramma.": "Difference from reference; check the chromatogram.",
+  "Indel rappresentato come nell’allineamento, non normalizzato.": "Indel shown as aligned, not normalized.",
+  "Posizionamento equivalente possibile in una ripetizione.": "Equivalent placement possible in a repeat.",
+  "Nessuna equivalenza locale semplice rilevata; controllare comunque i picchi.": "No simple local equivalence detected; check peaks regardless.",
+  "La delezione non ha un proprio Phred; flankQuality riguarda le basi adiacenti.": "The deletion has no Phred score of its own; flankQuality refers to adjacent bases."
+};
+
+  const grouped = value => String(value).replace(/(?<=\d)\.(?=\d{3}(?:\D|$))/g, ',');
+  const patterns = [
+    [/^Trimming non valido: indica prima e ultima base, incluse, fra 1 e (\d+)\.$/, 'Invalid trimming: enter first and last bases, inclusive, between 1 and $1.'],
+    [/^Questa versione richiede la rCRS completa di (.+) posizioni, originale o ruotata\.$/, (_,n)=>`This version requires the complete ${grouped(n)}-position rCRS, original or rotated.`],
+    [/^(.+) posizioni · origine rCRS (.+)$/, (_,n,o)=>`${grouped(n)} positions · rCRS origin ${grouped(o)}`],
+    [/^Prima base FASTA → rCRS (.+)\. Il FASTA segue la numerazione canonica\.$/, (_,o)=>`First FASTA base → rCRS ${grouped(o)}. The FASTA follows canonical numbering.`],
+    [/^Prima base FASTA → rCRS (.+)\. Basi FASTA (.+) e (.+) → rCRS (.+) e 1\.$/, (_,o,a,b,n)=>`First FASTA base → rCRS ${grouped(o)}. FASTA bases ${grouped(a)} and ${grouped(b)} → rCRS ${grouped(n)} and 1.`],
+    [/^Trimming Mott p=(.+): conservate le basi (\d+)–(\d+)\. Controlla i picchi e avvia l'allineamento\.$/, 'Mott trimming p=$1: bases $2–$3 retained. Check the peaks and start alignment.'],
+    [/^(.+) basi conservate · (\d+) escluse a sinistra, (\d+) a destra · (.+)$/, (_,n,l,r,m)=>`${grouped(n)} bases retained · ${l} excluded on the left, ${r} on the right · ${messages[m]||m}`],
+    [/^(.+) basi · (.+) \/ (.+) · 4 canali$/, (_,n,b,q)=>`${grouped(n)} bases · ${b} / ${q==='Phred assenti'?'Phred unavailable':q} · 4 channels`],
+    [/^File aperto: (.+)\. Trimming proposto; puoi regolare le estremità e premere «Allinea alla rCRS»\.$/, 'File opened: $1. Trimming suggested; adjust the ends and click “Align to rCRS”.'],
+    [/^Phred (originali|non disponibili) · (.+)$/, (_,q,c)=>`${q==='originali'?'Original Phred scores':'Phred scores unavailable'} · ${c}`],
+    [/^basi AB1 (.+)$/, 'AB1 bases $1'],
+    [/^Q ≥ 20 · Q media (.+)$/, (_,q)=>`Q ≥ 20 · mean Q ${q.replace(',', '.')}`],
+    [/^Basi AB1 (.+) di (.+)$/, (_,b,n)=>`AB1 bases ${b} of ${grouped(n)}`],
+    [/^Base nel file AB1 originale: (.+)\. La traccia visualizzata è in reverse complement\.$/, 'Base in original AB1 file: $1. The displayed trace is reverse complemented.'],
+    [/^Allineamento completato: (\d+) differenze candidate\. Controlla qualità e picchi prima di interpretarle\.$/, 'Alignment complete: $1 candidate differences. Check quality and peaks before interpreting them.'],
+    [/^Impossibile avviare il calcolo nel browser: (.+)$/, (_,e)=>`Unable to start browser calculation: ${translate(e,'en')}`],
+    [/^fianchi ≥ (.+)$/, 'flanks ≥ $1'],
+    [/^Colonne (.+)$/, 'Columns $1'],
+    [/^Reference verificata base per base\. Prima posizione FASTA = rCRS (\d+)\. Ricalcola l’allineamento\.$/, 'Reference verified base by base. First FASTA position = rCRS $1. Recalculate the alignment.'],
+    [/^Read più corta della lunghezza minima di controllo \((\d+) basi\)\.$/, 'Read shorter than the minimum acceptance length ($1 bases).'],
+    [/^Identità inferiore alla soglia di controllo \((\d+)%\): allineamento non accettato\.$/, 'Identity below the acceptance threshold ($1%): alignment not accepted.'],
+    [/^(\d+) basi mantenute hanno qualità inferiore a Q(\d+)\. Il trimming Mott può mantenere basi interne di bassa qualità\.$/, '$1 retained bases have quality below Q$2. Mott trimming may retain internal low-quality bases.'],
+    [/^(\d+) colonne contengono simboli IUPAC ambigui: nessuna chiamata di SNP definita per queste colonne\.$/, '$1 columns contain ambiguous IUPAC symbols: no definite SNP call for these columns.'],
+    [/^(.+): sequenza non valida\.$/, '$1: invalid sequence.'],
+    [/^(.+): usare soltanto basi DNA IUPAC, senza gap\.$/, '$1: use only IUPAC DNA bases, without gaps.'],
+    [/^Qualità Phred non valida alla base (\d+)\.$/, 'Invalid Phred quality at base $1.'],
+    [/^Allineamento troppo grande: ridurre la lettura\/reference\. Limite (.+) celle\.$/, (_,n)=>`Alignment too large: reduce read/reference length. Limit ${grouped(n)} cells.`],
+    [/^Parametro numerico non valido: (.+)$/, 'Invalid numeric parameter: $1'],
+    [/^File AB1 incompleto o corrotto: (.+)\.$/, 'Incomplete or corrupt AB1 file: $1.'],
+    [/^Formato numerico non supportato o incompleto: (.+)\.$/, 'Unsupported or incomplete numeric format: $1.'],
+    [/^Versione ABIF (.+) non supportata\.$/, 'ABIF version $1 is unsupported.'],
+    [/^Tag ABIF duplicato: (.+)\.$/, 'Duplicate ABIF tag: $1.'],
+    [/^Traccia analizzata DATA(\d+) assente\.$/, 'Analyzed trace DATA$1 missing.'],
+    [/^PCON(\d+) assente: qualità e trimming automatico non disponibili\.$/, 'PCON$1 missing: quality scores and automatic trimming unavailable.'],
+  ];
+  function translate(value, language) {
+    if(language!=='en'||typeof value!=='string')return value;
+    const key=value.trim();
+    if(Object.hasOwn(messages,key))return value.replace(key,messages[key]);
+    for(const [pattern,replacement] of patterns)if(pattern.test(key))return value.replace(key,key.replace(pattern,replacement));
+    // Some generated messages are composed of independently translatable sentences or labels.
+    let result=value;
+    for(const item of ['Cromatogramma e campione in reverse complement, nel verso rCRS. Le posizioni AB1 originali decrescono.','Cromatogramma e campione nel verso rCRS (forward).','Riga Reference = basi rCRS allineate; · = base AB1 non allineata; − = gap nella reference. * = differenza candidata (sostituzione o indel); ? = base ambigua; D = delezione tra picchi (dettagli nella tabella allineamento).','Qualità bassa · rivedere','Q20–29 · rivedere','Candidata · verificare il picco','Base ambigua · non risolta','Ripetizione · posizione non univoca','Indel · rappresentazione non normalizzata','coordinate fra le due ancore','Q dei fianchi','PBAS2/PLOC2 assenti: letti PBAS1/PLOC1, che possono contenere modifiche precedenti.'])result=result.replace(item,messages[item]);
+    if(result!==value&&/PCON\d+ assente/.test(result))result=result.replace(/PCON(\d+) assente: qualità e trimming automatico non disponibili\./g,'PCON$1 missing: quality scores and automatic trimming unavailable.');
+    return result;
+  }
+  globalThis.SangerI18n={translate};
+})();
+</script>
   <script>/* SangerLab UI, MIT. Inputs and results stay in memory in this browser. */
 (function () {
   'use strict';
@@ -770,19 +1082,58 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   let palette=chartPalettes.light;
   function readPreference(key){try{return localStorage.getItem(key);}catch{return null;}}
   function savePreference(key,value){try{localStorage.setItem(key,value);}catch{}}
+  let language='it';
+  const t = value => globalThis.SangerI18n.translate(value,language);
+  const locale = () => language==='en'?'en-US':'it-IT';
+  const originals=new WeakMap();
+  const literalNodes=new WeakSet();
+  const originalAttributes=new WeakMap();
+  const literalIds=new Set(['read-name','reference-name']);
+  function localizeNode(node){
+    if(!originals.has(node))originals.set(node,node.nodeValue);
+    node.nodeValue=t(originals.get(node));
+  }
+  function localizeDocument(){
+    const walker=document.createTreeWalker(document.documentElement,NodeFilter.SHOW_TEXT);
+    for(let node=walker.nextNode();node;node=walker.nextNode()){
+      if(literalNodes.has(node)||node.parentElement?.closest('script,style'))continue;
+      localizeNode(node);
+    }
+    for(const e of document.querySelectorAll('[aria-label],[title],[placeholder]')){
+      if(e.id==='theme-toggle')continue;
+      let attrs=originalAttributes.get(e);if(!attrs){attrs={};originalAttributes.set(e,attrs);}
+      for(const a of ['aria-label','title','placeholder'])if(e.hasAttribute(a)){
+        if(!Object.hasOwn(attrs,a))attrs[a]=e.getAttribute(a);
+        e.setAttribute(a,t(attrs[a]));
+      }
+    }
+  }
+  function setText(e,value,localized=true){
+    const raw=String(value??'');const node=document.createTextNode(localized?t(raw):raw);
+    originals.set(node,raw);if(!localized)literalNodes.add(node);e.replaceChildren(node);
+  }
+  function setLanguage(next){
+    language=next==='en'?'en':'it';document.documentElement.lang=language;
+    $('language-select').value=language;localizeDocument();
+    if(state.reference)renderReferenceLabels();if(state.read)renderReadMetadata();
+    // Refresh only the display. Never invalidate the analysis or alter the read.
+    renderStats();if(state.read)refreshTrimLabel();if(state.result)renderResults();
+    applyTheme(document.documentElement.dataset.theme==='dark'?'dark':'light');
+    savePreference('sangerlab-language',language);
+  }
   function applyTheme(theme){
     const dark=theme==='dark';document.documentElement.dataset.theme=dark?'dark':'light';
     palette=chartPalettes[dark?'dark':'light'];Object.assign(colors,{A:palette.A,C:palette.C,G:palette.G,T:palette.T,N:palette.amb,R:palette.amb,Y:palette.amb});
-    const button=$('theme-toggle');button.setAttribute('aria-pressed',String(dark));button.setAttribute('aria-label',dark?'Attiva tema chiaro':'Attiva tema scuro');button.title=button.getAttribute('aria-label');
+    const button=$('theme-toggle');button.setAttribute('aria-pressed',String(dark));button.setAttribute('aria-label',t(dark?'Attiva tema chiaro':'Attiva tema scuro'));button.title=button.getAttribute('aria-label');
     document.querySelector('meta[name="theme-color"]').content=dark?'#303236':'#ffffff';
     drawTrace();renderInspector();if(state.result)renderAlignment();
   }
 
   const state = {read:null,reference:null,origin:bundled.origin,result:null,trimMethod:'Mott',trimCutoff:0.01,autoEmpty:false,
     readHash:null,referenceHash:null,viewStart:0,selected:null,alignmentPage:0,worker:null,run:0,load:0,busy:false,mapping:new Map(),elapsed:null};
-  const number = n => n === null || n === undefined ? '—' : Number(n).toLocaleString('it-IT');
-  const text = (id,value) => { $(id).textContent = value; };
-  const element = (tag,content,className) => {const e=document.createElement(tag);if(content!==undefined)e.textContent=content;if(className)e.className=className;return e;};
+  const number = n => n === null || n === undefined ? '—' : Number(n).toLocaleString(locale());
+  const text = (id,value) => { setText($(id),value,!literalIds.has(id)); };
+  const element = (tag,content,className) => {const e=document.createElement(tag);if(content!==undefined)setText(e,content);if(className)e.className=className;return e;};
   function status(message,type='') { text('status',message); $('status').className='status'+(type?' '+type:''); }
   async function sha256(bytes) {
     if(!globalThis.crypto?.subtle) return null;
@@ -807,7 +1158,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     state.busy=false;state.result=null;state.mapping.clear();state.elapsed=null;
     $('result-content').hidden=true;$('result-empty').hidden=false;
     text('alignment-state','Da allineare');$('alignment-state').className='pill';
-    $('analyze').replaceChildren(document.createTextNode('Allinea alla rCRS →'));
+    text('analyze','Allinea alla rCRS →');
     renderStats();toggleControls();drawTrace();renderInspector();
   }
   function setReference(reference) {
@@ -818,7 +1169,10 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     state.referenceHash=null;
     const thisReference=reference;
     sha256(new TextEncoder().encode(reference.sequence)).then(hash=>{if(state.reference===thisReference)state.referenceHash=hash;});
-    text('reference-name',reference.name);text('reference-meta',number(N)+' posizioni · origine rCRS '+number(state.origin));
+    text('reference-name',reference.name);renderReferenceLabels();
+  }
+  function renderReferenceLabels(){
+    text('reference-meta',number(N)+' posizioni · origine rCRS '+number(state.origin));
     const join=N-state.origin+1;
     text('coordinate-example',`Prima base FASTA → rCRS ${number(state.origin)}. `+(state.origin===1?'Il FASTA segue la numerazione canonica.':`Basi FASTA ${number(join)} e ${number(join+1)} → rCRS ${number(N)} e 1.`));
   }
@@ -831,12 +1185,12 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     else if(announce)status(`Trimming Mott p=${cutoff}: conservate le basi ${trim.start+1}–${trim.end}. Controlla i picchi e avvia l'allineamento.`);
     updateTrimInfo();
   }
-  function updateTrimInfo() {
+  function refreshTrimLabel() {
     let r=null;try {r=region();} catch {}
     if(r)text('trim-info',`${number(r.length)} basi conservate · ${r.start} escluse a sinistra, ${state.read.sequence.length-r.end} a destra · ${state.trimMethod}`);
     else text('trim-info','Intervallo non valido o nessun segmento conservato.');
-    renderStats();toggleControls();drawTrace();renderInspector();
   }
+  function updateTrimInfo(){refreshTrimLabel();renderStats();toggleControls();drawTrace();renderInspector();}
   async function loadRead(file) {
     if(!file)return;const token=++state.load;
     if(file.size>64*1024*1024){status('File oltre 64 MiB: scegli un singolo cromatogramma AB1.','error');return;}
@@ -847,7 +1201,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       invalidate();state.read=parsed;state.readHash=hash;state.selected=null;state.autoEmpty=false;
       $('trim-start').max=parsed.sequence.length;$('trim-end').max=parsed.sequence.length;$('jump-base').max=parsed.sequence.length;
       $('trim-start').value=1;$('trim-end').value=parsed.sequence.length;
-      text('read-name',file.name);text('read-meta',`${number(parsed.sequence.length)} basi · ${parsed.tags.baseCalls} / ${parsed.tags.qualities||'Phred assenti'} · 4 canali`);
+      text('read-name',file.name);renderReadMetadata();
       $('trace-empty').hidden=true;
       if(parsed.qualities){trimAuto(false);state.viewStart=Math.max(0,Number($('trim-start').value)-6);}
       else {state.viewStart=0;state.trimMethod='manuale';updateTrimInfo();}
@@ -856,12 +1210,16 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       syncTraceControls();drawTrace();toggleControls();
     } catch(error){if(token===state.load)status(error.message,'error');}
   }
+  function renderReadMetadata(){
+    const parsed=state.read;
+    text('read-meta',`${number(parsed.sequence.length)} basi · ${parsed.tags.baseCalls} / ${parsed.tags.qualities||'Phred assenti'} · 4 canali`);
+  }
   function renderStats() {
     if(!state.read)return;
     text('stat-length',number(state.read.sequence.length));text('stat-length-note',`Phred ${state.read.qualities?'originali':'non disponibili'} · ${state.read.channelOrder}`);
     let r;try{r=region();}catch{text('stat-trim','—');text('stat-q','—');text('stat-map','—');return;}
     text('stat-trim',number(r.length));text('stat-trim-note',`basi AB1 ${r.start+1}–${r.end}`);
-    if(state.read.qualities){const q=state.read.qualities.slice(r.start,r.end);text('stat-q',(100*q.filter(x=>x>=20).length/q.length).toLocaleString('it-IT',{maximumFractionDigits:1})+'%');text('stat-q-note',`Q ≥ 20 · Q media ${(q.reduce((a,b)=>a+b,0)/q.length).toLocaleString('it-IT',{maximumFractionDigits:1})}`);}
+    if(state.read.qualities){const q=state.read.qualities.slice(r.start,r.end);text('stat-q',(100*q.filter(x=>x>=20).length/q.length).toLocaleString(locale(),{maximumFractionDigits:1})+'%');text('stat-q-note',`Q ≥ 20 · Q media ${(q.reduce((a,b)=>a+b,0)/q.length).toLocaleString(locale(),{maximumFractionDigits:1})}`);}
     else{text('stat-q','—');text('stat-q-note','Phred assenti nel file');}
     if(state.result){const s=state.result.summary;text('stat-map',`${number(s.rcrsStart)} → ${number(s.rcrsEnd)}`);text('stat-map-note',s.accepted?(s.wrapsRcrs?'attraversa 16.569 → 1':'nell’orientamento della reference'):'ipotesi non accettata: vedi avvisi');}
     else{text('stat-map','—');text('stat-map-note','disponibili dopo l’allineamento');}
@@ -906,9 +1264,9 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     ctx.fillStyle=palette.label;ctx.font='8px system-ui';ctx.textAlign='left';ctx.fillText('AB1',3,15);
     ctx.fillText('rCRS',3,29);
     ctx.font='bold 11px Arial';ctx.fillStyle=palette.refLabel;ctx.fillText('Reference',4,47);
-    ctx.fillStyle=palette.ink;ctx.fillText('Campione',4,65);
-    if(aligned){ctx.font='bold 10px Arial';ctx.fillStyle=palette.marker;ctx.fillText('Differenze',4,85);}
-    if(!aligned){ctx.font='11px Arial';ctx.fillStyle=palette.refLabel;ctx.fillText('Premi Allinea alla rCRS per visualizzare le basi di riferimento',left+5,47);}
+    ctx.fillStyle=palette.ink;ctx.fillText(t('Campione'),4,65);
+    if(aligned){ctx.font='bold 10px Arial';ctx.fillStyle=palette.marker;ctx.fillText(t('Differenze'),4,85);}
+    if(!aligned){ctx.font='11px Arial';ctx.fillStyle=palette.refLabel;ctx.fillText(t('Premi Allinea alla rCRS per visualizzare le basi di riferimento'),left+5,47);}
     ctx.strokeStyle=palette.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,241);ctx.lineTo(right,241);ctx.moveTo(left,314);ctx.lineTo(right,314);ctx.stroke();
     const y=value=>239-(value-minimum)/(maximum-minimum)*144;
     ctx.save();ctx.beginPath();ctx.rect(left,92,width,152);ctx.clip();
@@ -960,7 +1318,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     if(!state.read||state.selected===null){box.replaceChildren(element('span','Seleziona una base nel cromatogramma. Le barre inferiori rappresentano i Phred score originali; la linea tratteggiata indica Q20.','muted'));return;}
     const i=state.selected,read=state.read,q=read.qualities?.[i],c=state.mapping.get(i);
     const shown=traceReversed()?Core.reverseComplement(read.sequence[i]):read.sequence[i];
-    const fields=[['Base visualizzata',shown],['Posizione AB1',String(i+1)],['Phred originale',q===undefined?'assente':'Q'+q],['P(errore) nominale',q===undefined?'—':(100*Math.pow(10,-q/10)).toLocaleString('it-IT',{maximumSignificantDigits:3})+'%'],['Posizione rCRS',c?(c.rcrsPos===null?'inserzione':String(c.rcrsPos)):'non allineata'],['Posizione FASTA',c?(c.fastaPos===null?'inserzione':String(c.fastaPos)):'—']];
+    const fields=[['Base visualizzata',shown],['Posizione AB1',String(i+1)],['Phred originale',q===undefined?'assente':'Q'+q],['P(errore) nominale',q===undefined?'—':(100*Math.pow(10,-q/10)).toLocaleString(locale(),{maximumSignificantDigits:3})+'%'],['Posizione rCRS',c?(c.rcrsPos===null?'inserzione':String(c.rcrsPos)):'non allineata'],['Posizione FASTA',c?(c.fastaPos===null?'inserzione':String(c.fastaPos)):'—']];
     if(c&&state.result.summary.accepted)fields.push(['Base reference (rCRS)',c.refBase],['Campione nel verso rCRS',c.readBase]);
     box.replaceChildren();fields.forEach(([label,value],index)=>{const item=element('div',undefined,'inspect-item');item.append(element('small',label));const strong=element('strong',value,index===0?'base-large':'');if(index===0)strong.style.color=colors[shown]||palette.amb;item.append(strong);box.append(item);});
     if(traceReversed())box.append(element('span','Base nel file AB1 originale: '+read.sequence[i]+'. La traccia visualizzata è in reverse complement.','small muted'));
@@ -991,7 +1349,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     const result=state.result,s=result.summary;$('result-empty').hidden=true;$('result-content').hidden=false;
     text('alignment-state',s.accepted?'Allineato · da revisionare':'Non accettato');$('alignment-state').className='pill '+(s.accepted?'ok':'warn');
     const summary=$('alignment-summary');summary.replaceChildren();
-    for(const [label,value] of [['Orientamento',result.orientation==='forward'?'forward':'reverse complement'],['Identità',(100*s.identity).toLocaleString('it-IT',{maximumFractionDigits:2})+'%'],['Basi della lettura',number(s.readLength)],['Score',String(result.score)],['Passaggio origine',s.wrapsRcrs?'16.569 → 1':'no']]){const span=element('span',label+': ');span.append(element('strong',value));summary.append(span);}
+    for(const [label,value] of [['Orientamento',result.orientation==='forward'?'forward':'reverse complement'],['Identità',(100*s.identity).toLocaleString(locale(),{maximumFractionDigits:2})+'%'],['Basi della lettura',number(s.readLength)],['Score',String(result.score)],['Passaggio origine',s.wrapsRcrs?'16.569 → 1':'no']]){const span=element('span',label+': ');span.append(element('strong',value));summary.append(span);}
     const warnings=$('result-warnings');warnings.replaceChildren();for(const warning of result.warnings)warnings.append(element('p',warning));
     if(result.variants.some(v=>v.quality!==null&&v.quality>=20&&v.quality<30))warnings.append(element('p','Alcune differenze hanno Q fra 20 e 29. Meritano una revisione particolarmente attenta dei picchi.'));
     text('variant-count',result.variants.length);renderVariants();renderAlignment();
@@ -1030,7 +1388,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   const cell=value=>String(value??'').replace(/[\t\r\n]/g,' ');
   const tsv=rows=>rows.map(row=>row.map(cell).join('\t')).join('\n')+'\n';
   function report() {
-    return {tool:'SangerLab',version:'1.0.6',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
+    return {tool:'SangerLab',version:'1.0.7',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
   }
   function exportResults(kind) {
     if(!state.result)return;const name=cleanName(state.read.fileName),r=state.result,s=r.summary,trim=state.analysisTrim;
@@ -1143,9 +1501,11 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   const drop=$('read-drop');for(const name of ['dragenter','dragover'])drop.addEventListener(name,e=>{e.preventDefault();drop.classList.add('dragging');});
   for(const name of ['dragleave','drop'])drop.addEventListener(name,e=>{e.preventDefault();drop.classList.remove('dragging');if(name==='drop')loadRead(e.dataTransfer.files[0]);});
   $('theme-toggle').addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';applyTheme(next);savePreference('sangerlab-theme',next);});
+  $('language-select').addEventListener('change',event=>setLanguage(event.target.value));
   applyTheme(readPreference('sangerlab-theme')==='dark'?'dark':'light');
   new ResizeObserver(()=>drawTrace()).observe($('trace-canvas'));
   setReference({name:bundled.name,sequence:bundled.sequence});
+  setLanguage(readPreference('sangerlab-language')==='en'?'en':'it');
   // Read-only snapshot for reproducible browser QA; no internal ABI metadata exposed.
   globalThis.SangerLab={getReport:()=>state.result?report():null};
 })();
