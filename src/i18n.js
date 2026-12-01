@@ -2,6 +2,26 @@
 (function () {
   "use strict";
   const messages = {
+  "Non coperta": "Not covered",
+  "Non allineata": "Not aligned",
+  "Lettura attiva": "Active read",
+  "Codice campione (facoltativo)": "Sample ID (optional)",
+  "es. LM00": "e.g. LM00",
+  "Assegna lo stesso codice alle letture forward/reverse dello stesso campione. Ogni lettura mantiene trimming e allineamento indipendenti.": "Assign the same ID to forward/reverse reads from the same sample. Each read retains independent trimming and alignment.",
+  "Vai alla posizione": "Go to position",
+  "Sistema di coordinate": "Coordinate system",
+  "Lettura selezionata.": "Read selected.",
+  "Limite della sessione: 20 file AB1 e 64 MiB complessivi.": "Session limit: 20 AB1 files and 64 MiB total.",
+  "Posizione non valida.": "Invalid position.",
+  "Allinea la lettura prima di cercare una coordinata della reference.": "Align the read before searching reference coordinates.",
+  "Posizione non coperta dalla lettura allineata.": "Position not covered by the aligned read.",
+  "Delezione: nessun picco per questa posizione. Mostrato il fianco più vicino.": "Deletion: no peak at this position. Showing the nearest flank.",
+  "Confronto letture dello stesso campione": "Compare reads from the same sample",
+  "Confronto per base allineata; nessun consenso automatico. Le inserzioni non sono confrontate in questa tabella.": "Comparison of aligned bases only; no automatic consensus. Insertions are not compared in this table.",
+  "Scorri direttamente sul cromatogramma: due dita sul trackpad, trascinamento con il mouse o swipe orizzontale. Clicca o tocca una base per ispezionarla. Usa due dita per lo zoom sul touchscreen.": "Pan directly on the chromatogram: two fingers on the trackpad, mouse drag or horizontal swipe. Click or tap a base to inspect it. Pinch with two fingers to zoom on a touchscreen.",
+  "Puoi caricare più letture e confrontare quelle dello stesso campione per posizione rCRS. Ogni analisi ed esportazione riguarda una sola lettura. Non richiama i picchi, non misura l’eteroplasmia, non costruisce un consenso forward/reverse e non assegna aplogruppi. I Phred sono quelli già presenti nel file AB1.": "Load multiple reads and compare those from the same sample by rCRS position. Each analysis and export concerns a single read. No base recall, heteroplasmy estimation, forward/reverse consensus or haplogroup assignment. Phred scores are taken from the AB1 file.",
+  "Apri uno o più .ab1": "Open one or more .ab1 files",
+
   "SangerLab · D-loop e coordinate rCRS": "SangerLab · D-loop and rCRS coordinates",
   "GENETICA DELLA CONSERVAZIONE": "CONSERVATION GENETICS",
   "Analisi di sequenze Sanger": "Sanger sequencing analysis",
@@ -257,6 +277,7 @@
 
   const grouped = value => String(value).replace(/(?<=\d)\.(?=\d{3}(?:\D|$))/g, ',');
   const patterns = [
+    [/^Posizione rCRS: (\d+)$/,'rCRS position: $1'],
     [/^Trimming non valido: indica prima e ultima base, incluse, fra 1 e (\d+)\.$/, 'Invalid trimming: enter first and last bases, inclusive, between 1 and $1.'],
     [/^Questa versione richiede la rCRS completa di (.+) posizioni, originale o ruotata\.$/, (_,n)=>`This version requires the complete ${grouped(n)}-position rCRS, original or rotated.`],
     [/^(.+) posizioni · origine rCRS (.+)$/, (_,n,o)=>`${grouped(n)} positions · rCRS origin ${grouped(o)}`],

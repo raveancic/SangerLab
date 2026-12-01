@@ -65,6 +65,36 @@
 
   const state = {read:null,reference:null,origin:bundled.origin,result:null,trimMethod:'Mott',trimCutoff:0.01,autoEmpty:false,
     readHash:null,referenceHash:null,viewStart:0,selected:null,alignmentPage:0,worker:null,run:0,load:0,busy:false,mapping:new Map(),elapsed:null};
+  const sessions=[];
+  let activeSession=null, loading=false, referenceLoading=false;
+  const savedFields=['read','readHash','result','trimMethod','trimCutoff','autoEmpty','viewStart','selected','alignmentPage','elapsed','analysisTrim'];
+  const savedControls=['trim-start','trim-end','cutoff','orientation','view-count','jump-coordinate','jump-base'];
+  function saveSession(){
+    if(!activeSession)return;
+    for(const k of savedFields)activeSession[k]=state[k];
+    activeSession.mapping=new Map(state.mapping);
+    activeSession.controls=Object.fromEntries(savedControls.map(k=>[k,$(k).value]));
+  }
+  function restoreSession(entry){
+    if(!entry||entry===activeSession)return;
+    saveSession();invalidate();activeSession=entry;
+    for(const k of savedFields)state[k]=entry[k];
+    state.mapping=new Map(entry.mapping);
+    for(const k of savedControls)$(k).value=entry.controls[k];
+    $('trim-start').max=state.read.sequence.length;$('trim-end').max=state.read.sequence.length;
+    text('read-name',state.read.fileName);renderReadMetadata();
+    $('trace-empty').hidden=true;$('sample-group').value=entry.group;lastViewCount=Number($('view-count').value);
+    if(state.result)renderResults();
+    refreshTrimLabel();renderStats();toggleControls();drawTrace();renderInspector();
+    status(state.read.warnings.length?state.read.warnings.join(' '):'Lettura selezionata.',state.read.qualities?'':'error');text('jump-feedback','');refreshReadList();
+  }
+  function refreshReadList(){
+    const select=$('read-select');select.replaceChildren();
+    sessions.forEach((entry,i)=>{const option=element('option');setText(option,`${i+1}. ${entry.read.fileName}`,false);option.value=String(i);select.append(option);});
+    if(activeSession)select.value=String(sessions.indexOf(activeSession));
+    $('read-workspace').hidden=!sessions.length;
+    $('sample-group').value=activeSession?.group||'';
+  }
   const number = n => n === null || n === undefined ? '—' : Number(n).toLocaleString(locale());
   const text = (id,value) => { setText($(id),value,!literalIds.has(id)); };
   const element = (tag,content,className) => {const e=document.createElement(tag);if(content!==undefined)setText(e,content);if(className)e.className=className;return e;};
@@ -80,12 +110,17 @@
     return {start:start-1,end,length:end-start+1};
   }
   function toggleControls() {
-    const ready=!!state.read;
-    for(const id of ['trim-start','trim-end','reset-trim','jump-base','jump-button','prev-trace','next-trace','trace-slider']) $(id).disabled=!ready||state.busy;
-    $('auto-trim').disabled=!ready||!state.read.qualities||state.busy;
+    const ready=!!state.read;const locked=state.busy||loading||referenceLoading;
+    for(const id of ['trim-start','trim-end','reset-trim','jump-base','jump-button','prev-trace','next-trace','trace-slider']) $(id).disabled=!ready||locked;
+    $('auto-trim').disabled=!ready||!state.read.qualities||locked;
     let valid=false;try {region();valid=true;} catch {}
-    $('analyze').disabled=!ready||!state.read.qualities||!valid||state.busy;
-    $('orientation').disabled=state.busy;$('cutoff').disabled=state.busy;
+    $('analyze').disabled=!ready||!state.read.qualities||!valid||locked;
+    $('orientation').disabled=locked;$('cutoff').disabled=locked;
+    for(const id of ['read-select','sample-group','ab1-file','fasta-file','restore-reference'])$(id).disabled=locked;
+    $('jump-coordinate').disabled=!ready||locked;
+    for(const option of $('jump-coordinate').options)if(option.value!=='ab1')option.disabled=!state.result?.summary.accepted;
+    if(!state.result?.summary.accepted)$('jump-coordinate').value='ab1';
+    syncJumpInput();
   }
   function invalidate() {
     state.run++;if(state.worker){state.worker.terminate();state.worker=null;}
@@ -100,6 +135,8 @@
     const offset=(canonical+canonical).indexOf(reference.sequence);
     if(offset<0||offset>=N) throw new Error('Il FASTA non è una rotazione esatta di NC_012920.1. Non posso assegnare automaticamente coordinate rCRS affidabili. La reference precedente resta selezionata.');
     invalidate();state.reference=reference;state.origin=offset+1;
+    for(const entry of sessions){entry.result=null;entry.mapping=new Map();entry.elapsed=null;entry.analysisTrim=null;entry.alignmentPage=0;entry.controls['jump-coordinate']='ab1';entry.controls['jump-base']=entry.selected===null?'1':String(entry.selected+1);}
+    renderPairReview();
     state.referenceHash=null;
     const thisReference=reference;
     sha256(new TextEncoder().encode(reference.sequence)).then(hash=>{if(state.reference===thisReference)state.referenceHash=hash;});
@@ -125,24 +162,25 @@
     else text('trim-info','Intervallo non valido o nessun segmento conservato.');
   }
   function updateTrimInfo(){refreshTrimLabel();renderStats();toggleControls();drawTrace();renderInspector();}
-  async function loadRead(file) {
-    if(!file)return;const token=++state.load;
-    if(file.size>64*1024*1024){status('File oltre 64 MiB: scegli un singolo cromatogramma AB1.','error');return;}
+  async function loadReads(files) {
+    if(loading||state.busy||referenceLoading)return;
+    const batch=Array.from(files||[]);if(!batch.length)return;
+    const total=sessions.reduce((sum,e)=>sum+e.fileSize,0)+batch.reduce((sum,f)=>sum+f.size,0);
+    if(sessions.length+batch.length>20||total>64*1024*1024){status('Limite della sessione: 20 file AB1 e 64 MiB complessivi.','error');return;}
+    loading=true;toggleControls();saveSession();const failures=[];const added=[];
     status('Lettura del file AB1 e delle qualità…','busy');
-    try {
-      const bytes=await file.arrayBuffer();const parsed=Parser.parseAb1(bytes,file.name);const hash=await sha256(bytes);
-      if(token!==state.load)return;
-      invalidate();state.read=parsed;state.readHash=hash;state.selected=null;state.autoEmpty=false;
-      $('trim-start').max=parsed.sequence.length;$('trim-end').max=parsed.sequence.length;$('jump-base').max=parsed.sequence.length;
-      $('trim-start').value=1;$('trim-end').value=parsed.sequence.length;
-      text('read-name',file.name);renderReadMetadata();
-      $('trace-empty').hidden=true;
-      if(parsed.qualities){trimAuto(false);state.viewStart=Math.max(0,Number($('trim-start').value)-6);}
-      else {state.viewStart=0;state.trimMethod='manuale';updateTrimInfo();}
-      if(parsed.warnings.length)status(parsed.warnings.join(' '),parsed.qualities?'':'error');
-      else if(!state.autoEmpty)status(`File aperto: ${file.name}. Trimming proposto; puoi regolare le estremità e premere «Allinea alla rCRS».`);
-      syncTraceControls();drawTrace();toggleControls();
-    } catch(error){if(token===state.load)status(error.message,'error');}
+    try{
+      for(const file of batch){
+        try{
+          const bytes=await file.arrayBuffer(),parsed=Parser.parseAb1(bytes,file.name),hash=await sha256(bytes);
+          const cutoff=Number($('cutoff').value),trim=parsed.qualities?Core.mottTrim(parsed.qualities,cutoff):{start:0,end:parsed.sequence.length,empty:false};
+          const entry={read:parsed,readHash:hash,fileSize:file.size,group:'',result:null,trimMethod:parsed.qualities?'Mott':'manuale',trimCutoff:cutoff,autoEmpty:trim.empty,viewStart:Math.max(0,trim.start-6),selected:null,alignmentPage:0,elapsed:null,analysisTrim:null,mapping:new Map(),controls:{'trim-start':String(trim.start+1),'trim-end':String(trim.end),cutoff:String(cutoff),orientation:'auto','view-count':$('view-count').value,'jump-coordinate':'ab1','jump-base':'1'}};
+          sessions.push(entry);added.push(entry);
+        }catch(error){failures.push(file.name+': '+t(error.message));}
+      }
+      if(added.length){restoreSession(added[0]);if(state.read.warnings.length)status(state.read.warnings.join(' '),state.read.qualities?'':'error');else if(state.autoEmpty)status('Nessun segmento ha un punteggio Mott positivo. Controlla le qualità; puoi impostare manualmente un intervallo per ispezionarlo.','error');}
+      if(failures.length)status(failures.join(' | '),'error');
+    }finally{loading=false;refreshReadList();toggleControls();}
   }
   function renderReadMetadata(){
     const parsed=state.read;
@@ -217,7 +255,7 @@
     for(let i=lo;i<hi;i++){
       const px=x(peaks[i]),base=reverse?Core.reverseComplement(read.sequence[i]):read.sequence[i],q=read.qualities?.[i],mapped=state.mapping.get(i);
       ctx.textAlign='center';ctx.font='8px system-ui';ctx.fillStyle=palette.label;
-      if(i%5===0||(i===lo&&(5-i%5)%5>=3)){ctx.fillText(String(i+1),px,15);if(aligned&&mapped)ctx.fillText(mapped.rcrsPos===null?'+':String(mapped.rcrsPos),px,29);}
+      if(hi-lo<=20||i%5===0||(i===lo&&(5-i%5)%5>=3)){ctx.fillText(String(i+1),px,15);if(aligned&&mapped)ctx.fillText(mapped.rcrsPos===null?'+':String(mapped.rcrsPos),px,29);}
       ctx.font=hi-lo>80?'10px ui-monospace,monospace':'bold 12px ui-monospace,monospace';ctx.fillStyle=colors[base]||palette.amb;ctx.fillText(base,px,65);
       if(aligned){
         ctx.fillStyle=mapped?(colors[mapped.refBase]||palette.refLabel):palette.unmapped;
@@ -248,6 +286,7 @@
     plotGeometry={left,right,sampleLo,sampleHi,lo,hi,width,reverse};
   }
   function renderInspector() {
+    renderPairReview();
     const box=$('base-inspector');
     if(!state.read||state.selected===null){box.replaceChildren(element('span','Seleziona una base nel cromatogramma. Le barre inferiori rappresentano i Phred score originali; la linea tratteggiata indica Q20.','muted'));return;}
     const i=state.selected,read=state.read,q=read.qualities?.[i],c=state.mapping.get(i);
@@ -257,10 +296,51 @@
     box.replaceChildren();fields.forEach(([label,value],index)=>{const item=element('div',undefined,'inspect-item');item.append(element('small',label));const strong=element('strong',value,index===0?'base-large':'');if(index===0)strong.style.color=colors[shown]||palette.amb;item.append(strong);box.append(item);});
     if(traceReversed())box.append(element('span','Base nel file AB1 originale: '+read.sequence[i]+'. La traccia visualizzata è in reverse complement.','small muted'));
   }
+  function syncJumpInput(){
+    const mode=$('jump-coordinate').value;
+    $('jump-base').max=mode==='ab1'?(state.read?.sequence.length||1):N;
+    if(state.selected===null){$('jump-base').value=mode==='ab1'?'1':'';return;}
+    const c=state.mapping.get(state.selected);
+    $('jump-base').value=mode==='ab1'?state.selected+1:(mode==='rcrs'?c?.rcrsPos:c?.fastaPos)??'';
+  }
   function jumpToRead(index) {
     if(!state.read)return;state.selected=Math.max(0,Math.min(state.read.sequence.length-1,index));
-    state.viewStart=Math.max(0,state.selected-Math.floor(Number($('view-count').value)/2));$('jump-base').value=state.selected+1;
-    syncTraceControls();drawTrace();renderInspector();
+    state.viewStart=Math.max(0,state.selected-Math.floor(Number($('view-count').value)/2));
+    syncJumpInput();text('jump-feedback','');syncTraceControls();drawTrace();renderInspector();
+  }
+  function jumpToCoordinate(){
+    if(!state.read||state.busy||loading)return;
+    const mode=$('jump-coordinate').value,n=Number($('jump-base').value);
+    if(!Number.isInteger(n)||n<1||n>(mode==='ab1'?state.read.sequence.length:N)){text('jump-feedback','Posizione non valida.');return;}
+    if(mode==='ab1'){jumpToRead(n-1);return;}
+    if(!state.result?.summary.accepted){text('jump-feedback','Allinea la lettura prima di cercare una coordinata della reference.');return;}
+    const key=mode==='rcrs'?'rcrsPos':'fastaPos',cols=state.result.columns;
+    const j=cols.findIndex(c=>c[key]===n);
+    if(j<0){text('jump-feedback','Posizione non coperta dalla lettura allineata.');return;}
+    const c=cols[j];
+    if(c.readIndex0!==null)jumpToRead(c.readIndex0);
+    else{
+      let left=j-1,right=j+1;while(left>=0&&cols[left].readIndex0===null)left--;while(right<cols.length&&cols[right].readIndex0===null)right++;
+      const flank=left>=0&&(right===cols.length||j-left<=right-j)?cols[left]:cols[right];
+      if(flank)jumpToRead(flank.readIndex0);
+      $('jump-base').value=n;text('jump-feedback','Delezione: nessun picco per questa posizione. Mostrato il fianco più vicino.');
+    }
+    state.alignmentPage=Math.floor(j/40);renderAlignment();
+  }
+  function renderPairReview(){
+    const panel=$('pair-review');panel.replaceChildren();panel.hidden=true;
+    if(!activeSession?.group||!state.result?.summary.accepted||state.selected===null)return;
+    const pos=state.mapping.get(state.selected)?.rcrsPos;if(pos==null)return;
+    const peers=sessions.filter(e=>e.group===activeSession.group);if(peers.length<2)return;
+    panel.hidden=false;panel.append(element('h3','Confronto letture dello stesso campione'),element('p','Posizione rCRS: '+pos,'small'),element('p','Confronto per base allineata; nessun consenso automatico. Le inserzioni non sono confrontate in questa tabella.','small muted'));
+    const table=element('table'),head=element('tr');for(const label of ['Lettura','Orientamento','Base','Q','Vai'])head.append(element('th',label));table.append(head);
+    for(const entry of peers){
+      const result=entry===activeSession?state.result:entry.result;
+      const c=result?.summary.accepted?result.columns.find(col=>col.rcrsPos===pos):null;
+      const tr=element('tr'),name=element('td');setText(name,entry.read.fileName,false);tr.append(name,element('td',result?.summary.accepted?result.orientation:'—'),element('td',c?c.readBase:result?.summary.accepted?'Non coperta':'Non allineata'),element('td',c?.quality??'—'));
+      const action=element('td');if(c?.readIndex0!=null&&entry!==activeSession){const button=element('button','Vedi picco','button small-button');button.disabled=state.busy||loading;button.addEventListener('click',()=>{if(state.busy||loading)return;restoreSession(entry);jumpToRead(c.readIndex0);});action.append(button);}else action.textContent='—';tr.append(action);table.append(tr);
+    }
+    const wrap=element('div',undefined,'table-scroll');wrap.append(table);panel.append(wrap);
   }
   function analyze() {
     let r;try{r=region();}catch(error){status(error.message,'error');return;}
@@ -274,7 +354,7 @@
     try {
       const worker=new Worker(url);URL.revokeObjectURL(url);state.worker=worker;
       const finish=()=>{worker.terminate();if(state.worker===worker)state.worker=null;state.busy=false;toggleControls();text('analyze','Allinea alla rCRS →');};
-      worker.onmessage=event=>{if(token!==state.run)return;finish();if(event.data.error){status(event.data.error,'error');return;}state.elapsed=performance.now()-started;state.result=event.data.result;state.analysisTrim={...r,method:state.trimMethod,cutoff:state.trimMethod==='Mott'?state.trimCutoff:null};state.mapping=new Map(state.result.columns.filter(c=>c.readIndex0!==null).map(c=>[c.readIndex0,c]));state.alignmentPage=0;renderResults();renderStats();if(state.result.summary.accepted){const first=state.result.columns.find(c=>c.readIndex0!==null);const size=Number($('view-count').value);state.viewStart=state.result.orientation==='reverse'?Math.max(r.start,first.readIndex0-size+1):first.readIndex0;state.selected=first.readIndex0;$('jump-base').value=first.readIndex0+1;}drawTrace();renderInspector();const count=state.result.variants.length;status(state.result.summary.accepted?`Allineamento completato: ${count} differenze candidate. Controlla qualità e picchi prima di interpretarle.`:'Allineamento non accettato dalle soglie di controllo. Esamina gli avvisi e il trimming.',state.result.summary.accepted?'':'error');};
+      worker.onmessage=event=>{if(token!==state.run)return;finish();if(event.data.error){status(event.data.error,'error');return;}state.elapsed=performance.now()-started;state.result=event.data.result;state.analysisTrim={...r,method:state.trimMethod,cutoff:state.trimMethod==='Mott'?state.trimCutoff:null};state.mapping=new Map(state.result.columns.filter(c=>c.readIndex0!==null).map(c=>[c.readIndex0,c]));state.alignmentPage=0;renderResults();renderStats();if(state.result.summary.accepted){const first=state.result.columns.find(c=>c.readIndex0!==null);const size=Number($('view-count').value);state.viewStart=state.result.orientation==='reverse'?Math.max(r.start,first.readIndex0-size+1):first.readIndex0;state.selected=first.readIndex0;syncJumpInput();}toggleControls();drawTrace();renderInspector();const count=state.result.variants.length;status(state.result.summary.accepted?`Allineamento completato: ${count} differenze candidate. Controlla qualità e picchi prima di interpretarle.`:'Allineamento non accettato dalle soglie di controllo. Esamina gli avvisi e il trimming.',state.result.summary.accepted?'':'error');};
       worker.onerror=()=>{if(token!==state.run)return;finish();status('Il browser non ha completato il calcolo. Prova a ricaricare il file o apri il tool da un sito HTTPS.','error');};
       worker.postMessage(payload);
     } catch(error){URL.revokeObjectURL(url);state.busy=false;toggleControls();text('analyze','Allinea alla rCRS →');status('Impossibile avviare il calcolo nel browser: '+error.message,'error');}
@@ -332,7 +412,7 @@
   const cell=value=>String(value??'').replace(/[\t\r\n]/g,' ');
   const tsv=rows=>rows.map(row=>row.map(cell).join('\t')).join('\n')+'\n';
   function report() {
-    return {tool:'SangerLab',version:'1.0.9',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
+    return {tool:'SangerLab',version:'1.1.0',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
   }
   function exportResults(kind) {
     if(!state.result)return;const name=cleanName(state.read.fileName),r=state.result,s=r.summary,trim=state.analysisTrim;
@@ -351,8 +431,10 @@
     }
     if(kind==='report')download(name+'_report.json',JSON.stringify(report(),null,2)+'\n','application/json');
   }
-  $('ab1-file').addEventListener('change',event=>loadRead(event.target.files[0]));
-  $('fasta-file').addEventListener('change',async event=>{const file=event.target.files[0];if(!file)return;try{if(file.size>1000000)throw new Error('FASTA troppo grande per questa versione mtDNA.');setReference(Core.parseFasta(await file.text()));status('Reference verificata base per base. Prima posizione FASTA = rCRS '+state.origin+'. Ricalcola l’allineamento.');}catch(error){status(error.message,'error');}});
+  $('ab1-file').addEventListener('change',event=>{const files=Array.from(event.target.files);event.target.value='';loadReads(files);});
+  $('read-select').addEventListener('change',event=>{if(!loading&&!state.busy&&!referenceLoading)restoreSession(sessions[Number(event.target.value)]);});
+  $('sample-group').addEventListener('input',event=>{if(activeSession){activeSession.group=event.target.value.trim();renderPairReview();}});
+  $('fasta-file').addEventListener('change',async event=>{const file=event.target.files[0];if(!file||loading||state.busy||referenceLoading)return;referenceLoading=true;toggleControls();try{if(file.size>1000000)throw new Error('FASTA troppo grande per questa versione mtDNA.');setReference(Core.parseFasta(await file.text()));status('Reference verificata base per base. Prima posizione FASTA = rCRS '+state.origin+'. Ricalcola l’allineamento.');}catch(error){status(error.message,'error');}finally{referenceLoading=false;toggleControls();event.target.value='';}});
   $('restore-reference').addEventListener('click',()=>{setReference({name:bundled.name,sequence:bundled.sequence});status('Reference rCRS_15990 ripristinata.');});
   for(const [triggerId,dialogId] of [['help-trim','trim-dialog'],['help-quality','quality-dialog']]){
     const trigger=$(triggerId),dialog=$(dialogId);
@@ -365,17 +447,24 @@
   $('orientation').addEventListener('change',()=>{invalidate();status('Orientamento modificato. Ricalcola l’allineamento.');});
   $('reset-trim').addEventListener('click',()=>{invalidate();state.autoEmpty=false;state.trimMethod='nessuno';$('trim-start').value=1;$('trim-end').value=state.read.sequence.length;updateTrimInfo();status('Tutte le basi sono conservate. Controlla le estremità prima di allineare.');});
   $('analyze').addEventListener('click',analyze);
-  $('view-count').addEventListener('change',()=>{syncTraceControls();drawTrace();});
+  let lastViewCount=Number($('view-count').value);
+  function zoomTrace(count,fraction=.5,oldCount=lastViewCount,anchor=null){
+    const reverse=traceReversed();const f=reverse?1-fraction:fraction;
+    if(state.read){const actual=Math.min(oldCount,state.read.sequence.length-state.viewStart);const center=anchor??(state.selected!==null&&state.selected>=state.viewStart&&state.selected<state.viewStart+actual?state.selected:state.viewStart+f*(actual-1));state.viewStart=Math.round(center-f*(Math.min(count,state.read.sequence.length)-1));}
+    $('view-count').value=String(count);lastViewCount=count;drawTrace();
+  }
+  $('view-count').addEventListener('change',()=>zoomTrace(Number($('view-count').value)));
   $('trace-slider').addEventListener('input',event=>{const value=Number(event.target.value);state.viewStart=traceReversed()?Number(event.target.max)-value:value;drawTrace();});
   $('prev-trace').addEventListener('click',()=>{state.viewStart+=(traceReversed()?1:-1)*Math.ceil(Number($('view-count').value)*.7);drawTrace();});
   $('next-trace').addEventListener('click',()=>{state.viewStart+=(traceReversed()?-1:1)*Math.ceil(Number($('view-count').value)*.7);drawTrace();});
-  const jump=()=>{const n=Number($('jump-base').value);if(Number.isInteger(n)&&n>=1&&n<=state.read.sequence.length)jumpToRead(n-1);};
-  $('jump-button').addEventListener('click',jump);$('jump-base').addEventListener('keydown',e=>{if(e.key==='Enter')jump();});
+  $('jump-coordinate').addEventListener('change',()=>{syncJumpInput();text('jump-feedback','');});
+  $('jump-button').addEventListener('click',jumpToCoordinate);$('jump-base').addEventListener('keydown',e=>{if(e.key==='Enter')jumpToCoordinate();});
   // Pan directly on the trace in DISPLAY coordinates (rCRS direction after alignment).
   // The original AB1 indices and all analysis results remain unchanged.
   const traceCanvas=$('trace-canvas');
   let traceGesture=null, wheelRemainder=0, lastWheelTime=-Infinity;
-  const canPanTrace=()=>Boolean(state.read&&!state.busy&&plotGeometry);
+  const touchPoints=new Map();let pinch=null, suppressTap=false;
+  const canPanTrace=()=>Boolean(state.read&&!state.busy&&!loading&&!referenceLoading&&plotGeometry);
   function panTraceTo(start) {
     if(!canPanTrace())return;
     const max=Math.max(0,state.read.sequence.length-Number($('view-count').value));
@@ -390,7 +479,7 @@
     const sample=g.sampleLo+(g.reverse?1-fraction:fraction)*(g.sampleHi-g.sampleLo);
     let best=g.lo;
     for(let i=g.lo+1;i<g.hi;i++)if(Math.abs(state.read.peakPositions[i]-sample)<Math.abs(state.read.peakPositions[best]-sample))best=i;
-    state.selected=best;$('jump-base').value=best+1;drawTrace();renderInspector();
+    state.selected=best;syncJumpInput();text('jump-feedback','');drawTrace();renderInspector();
   }
   traceCanvas.addEventListener('wheel',event=>{
     // A horizontal two-finger scroll (or Shift+wheel) pans the trace.
@@ -410,8 +499,20 @@
   },{passive:false});
   function clearTraceGesture(){traceGesture=null;traceCanvas.classList.remove('is-panning');}
   traceCanvas.addEventListener('pointerdown',event=>{
-    if(!event.isPrimary){clearTraceGesture();return;}
     if(!canPanTrace()||event.button!==0)return;
+    if(event.pointerType==='touch'){
+      if(!touchPoints.size)suppressTap=false;
+      touchPoints.set(event.pointerId,{x:event.clientX,y:event.clientY});
+      if(touchPoints.size===2){
+        clearTraceGesture();suppressTap=true;
+        const [a,b]=touchPoints.values(),g=plotGeometry,rect=traceCanvas.getBoundingClientRect();
+        const fraction=Math.max(0,Math.min(1,((a.x+b.x)/2-rect.left-g.left)/g.width));
+        pinch={distance:Math.max(10,Math.hypot(a.x-b.x,a.y-b.y)),count:Number($('view-count').value),fraction,anchor:g.lo+(g.reverse?1-fraction:fraction)*(g.hi-g.lo-1),read:state.read};
+        traceCanvas.setPointerCapture(event.pointerId);return;
+      }
+      if(touchPoints.size>2){pinch=null;clearTraceGesture();return;}
+    }
+    if(!event.isPrimary||suppressTap&&event.pointerType==='touch')return;
     const g=plotGeometry;
     traceGesture={id:event.pointerId,x:event.clientX,y:event.clientY,start:state.viewStart,
       basesPerPixel:(g.hi-g.lo)/g.width,direction:g.reverse?-1:1,axis:null,read:state.read};
@@ -419,6 +520,13 @@
     traceCanvas.setPointerCapture(event.pointerId);
   });
   traceCanvas.addEventListener('pointermove',event=>{
+    if(touchPoints.has(event.pointerId))touchPoints.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    if(pinch&&touchPoints.size===2&&pinch.read===state.read&&canPanTrace()){
+      const [a,b]=touchPoints.values();const target=pinch.count*pinch.distance/Math.max(10,Math.hypot(a.x-b.x,a.y-b.y));
+      const choices=[5,10,15,20,30,50,80,120];const count=choices.reduce((best,n)=>Math.abs(Math.log(n/target))<Math.abs(Math.log(best/target))?n:best);
+      if(count!==Number($('view-count').value))zoomTrace(count,pinch.fraction,Number($('view-count').value),pinch.anchor);return;
+    }
+    if(suppressTap&&event.pointerType==='touch')return;
     const g=traceGesture;if(!g||event.pointerId!==g.id)return;
     if(!canPanTrace()||state.read!==g.read){clearTraceGesture();return;}
     const dx=event.clientX-g.x,dy=event.clientY-g.y;
@@ -429,6 +537,7 @@
     if(g.axis==='x')panTraceTo(g.start-g.direction*dx*g.basesPerPixel);
   });
   traceCanvas.addEventListener('pointerup',event=>{
+    if(touchPoints.delete(event.pointerId)&&suppressTap){pinch=null;clearTraceGesture();if(!touchPoints.size)suppressTap=false;return;}
     const g=traceGesture;if(!g||event.pointerId!==g.id)return;
     clearTraceGesture();
     if(!canPanTrace()||state.read!==g.read)return;
@@ -437,13 +546,14 @@
     else if(g.axis==='x')panTraceTo(g.start-g.direction*dx*g.basesPerPixel);
   });
   for(const type of ['pointercancel','lostpointercapture'])traceCanvas.addEventListener(type,event=>{
+    if(touchPoints.delete(event.pointerId)){pinch=null;if(!touchPoints.size)suppressTap=false;}
     if(traceGesture?.id===event.pointerId)clearTraceGesture();
   });
   for(const [tab,other,panel,otherPanel] of [['tab-variants','tab-alignment','variants-panel','alignment-panel'],['tab-alignment','tab-variants','alignment-panel','variants-panel']])$(tab).addEventListener('click',()=>{$(tab).className='tab active';$(tab).setAttribute('aria-selected','true');$(other).className='tab';$(other).setAttribute('aria-selected','false');$(panel).hidden=false;$(otherPanel).hidden=true;});
   $('align-prev').addEventListener('click',()=>{state.alignmentPage--;renderAlignment();});$('align-next').addEventListener('click',()=>{state.alignmentPage++;renderAlignment();});
   for(const kind of ['fasta','alignment','variants','quality','report'])$('export-'+kind).addEventListener('click',()=>exportResults(kind));
   const drop=$('read-drop');for(const name of ['dragenter','dragover'])drop.addEventListener(name,e=>{e.preventDefault();drop.classList.add('dragging');});
-  for(const name of ['dragleave','drop'])drop.addEventListener(name,e=>{e.preventDefault();drop.classList.remove('dragging');if(name==='drop')loadRead(e.dataTransfer.files[0]);});
+  for(const name of ['dragleave','drop'])drop.addEventListener(name,e=>{e.preventDefault();drop.classList.remove('dragging');if(name==='drop')loadReads(e.dataTransfer.files);});
   $('theme-toggle').addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';applyTheme(next);savePreference('sangerlab-theme',next);});
   $('language-select').addEventListener('change',event=>setLanguage(event.target.value));
   applyTheme(readPreference('sangerlab-theme')==='dark'?'dark':'light');

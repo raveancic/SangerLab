@@ -24,3 +24,11 @@ test('license and AB1 parser attribution are localized',()=>{
   const details='. Gli algoritmi di trimming, allineamento e analisi delle varianti mitocondriali sono implementati separatamente in SangerLab. Tutte le analisi vengono eseguite localmente nel browser, senza installazioni, account o trasferimento dei dati a server esterni. Esporta i risultati prima di chiudere o ricaricare la pagina.';
   assert.match(tr(details,'en'),/Trimming, alignment and mitochondrial variant analysis algorithms are implemented separately in SangerLab/);
 });
+
+test('workspace and coordinate-navigation messages are localized',()=>{
+  assert.equal(tr('Lettura attiva','en'),'Active read');
+  assert.equal(tr('Posizione non coperta dalla lettura allineata.','en'),'Position not covered by the aligned read.');
+  assert.equal(tr('Posizione rCRS: 16069','en'),'rCRS position: 16069');
+  assert.equal(tr('Confronto letture dello stesso campione','en'),'Compare reads from the same sample');
+  assert.equal(tr('Non coperta','en'),'Not covered');
+});
