@@ -145,3 +145,9 @@ Validation performed:
 - The user-provided working FASTA was inspected for its header, line width and LF convention. No user sequence data are included in this update.
 
 Limitations: browser policy prevents testing an actual saved download here; the UI test intercepted the generated Blob/File and anchor instead, with CSP bypass enabled only for the test harness. Native Android/iOS download handling and HaploGrep upload were not tested. The problematic mobile file was not provided, so a MIME/filename handling issue remains a hypothesis, not a confirmed root cause.
+
+## v1.0.9 - License and attribution clarification
+
+Updated the Italian and English attribution in the application and the English README. The report version is now 1.0.9. The ABIF parser, scientific core, FASTA download implementation, and original license notices are unchanged. GitHub identifies the upstream repository as MIT-licensed; the license at the specific historical commit could not be independently retrieved in this check. The upstream notice already embedded in the parser and recorded in THIRD_PARTY_NOTICES.txt is retained unchanged.
+
+Validation: reconstructed the v1.0.8 HTML byte-for-byte before editing; checked the new JavaScript syntax; all 35 Node tests passed, including a new attribution localization test. Verified byte equality of the parser, scientific core and license files against the prior sources. No physical device or live deployment test performed for this documentation update.

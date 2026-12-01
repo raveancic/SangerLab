@@ -1,0 +1,26 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+require('../src/i18n.js');
+const tr=globalThis.SangerI18n.translate;
+test('static UI and help are translated without mutating Italian',()=>{
+  assert.equal(tr('Analisi di sequenze Sanger','it'),'Analisi di sequenze Sanger');
+  assert.equal(tr('Analisi di sequenze Sanger','en'),'Sanger sequencing analysis');
+  assert.equal(tr('Che cos\u0027è il Phred score?','en'),'What is a Phred score?');
+  assert.equal(tr('Mott · p = 0,001 (più restrittivo)','en'),'Mott · p = 0.001 (more stringent)');
+});
+test('dynamic coordinates and counts remain intact',()=>{
+  assert.equal(tr('Prima base FASTA → rCRS 15.990. Basi FASTA 580 e 581 → rCRS 16.569 e 1.','en'),'First FASTA base → rCRS 15,990. FASTA bases 580 and 581 → rCRS 16,569 and 1.');
+  assert.equal(tr('857 basi conservate · 43 escluse a sinistra, 190 a destra · Mott','en'),'857 bases retained · 43 excluded on the left, 190 on the right · Mott');
+  assert.equal(tr('52 basi mantenute hanno qualità inferiore a Q20. Il trimming Mott può mantenere basi interne di bassa qualità.','en'),'52 retained bases have quality below Q20. Mott trimming may retain internal low-quality bases.');
+});
+test('scientific symbols and untranslated inputs are preserved',()=>{
+  for(const s of ['C16069T','A','−','NC_012920.1','Example7.ab1','Q20','857','*','?'])assert.equal(tr(s,'en'),s);
+});
+
+test('license and AB1 parser attribution are localized',()=>{
+  const intro='SangerLab è un software open source distribuito con licenza MIT. Il parser AB1 è adattato da';
+  assert.equal(tr(intro,'it'),intro);
+  assert.equal(tr(intro,'en'),'SangerLab is open-source software released under the MIT license. The AB1 parser is adapted from');
+  const details='. Gli algoritmi di trimming, allineamento e analisi delle varianti mitocondriali sono implementati separatamente in SangerLab. Tutte le analisi vengono eseguite localmente nel browser, senza installazioni, account o trasferimento dei dati a server esterni. Esporta i risultati prima di chiudere o ricaricare la pagina.';
+  assert.match(tr(details,'en'),/Trimming, alignment and mitochondrial variant analysis algorithms are implemented separately in SangerLab/);
+});

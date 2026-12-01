@@ -1,4 +1,4 @@
-# SangerLab v1.0.8
+# SangerLab v1.0.9
 
 SangerLab is a lightweight, browser-based tool for Sanger sequencing analysis, developed for the Conservation Genetics course at the University of Pavia.
 
@@ -30,6 +30,4 @@ The current version supports single-read analysis of human mitochondrial DNA. Pa
 
 ## License
 
-MIT License.
-
-The AB1 parser is adapted from [Sanger Viewer](https://github.com/animeshkundu/sanger-viewer).
+SangerLab is released under the [MIT License](LICENSE). The AB1 parser is adapted from [Sanger Viewer (Animesh)](https://github.com/animeshkundu/sanger-viewer), also MIT-licensed. Trimming, alignment and mitochondrial variant analysis are implemented separately in SangerLab. See [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) for attribution and original license notices.
