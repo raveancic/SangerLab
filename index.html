@@ -150,6 +150,18 @@ main{padding-inline:clamp(26px,4vw,64px)}
 #jump-coordinate{width:auto}#jump-base{width:85px;min-width:70px}#jump-feedback:empty{display:none}
 .pair-review{margin:12px 0;padding:10px;border:2px solid var(--edge);border-radius:5px;background:var(--surface)}.pair-review h3,.pair-review p{margin:4px 0 8px}.pair-review table{width:100%}.pair-review td:first-child{overflow-wrap:anywhere;white-space:normal}
 @media(max-width:680px){.read-workspace{grid-template-columns:minmax(0,1fr)}.jump-field{flex-wrap:wrap;max-width:100%}}
+
+/* Shared reference-coordinate chromatogram comparison. */
+.comparison-card[hidden],#comparison-controls[hidden],#comparison-empty[hidden]{display:none}
+.comparison-reads{display:flex;flex-wrap:wrap;gap:8px 14px;margin:12px 0}
+.comparison-reads label{display:flex;align-items:center;gap:6px;max-width:100%;overflow-wrap:anywhere;font-size:13px}
+.comparison-reads input{accent-color:var(--ink);width:18px;height:18px;flex:none}
+#compare-position{width:90px;min-width:70px}#compare-feedback:empty{display:none}
+.compare-track{margin:8px 0;padding:8px 0;border-top:1px solid var(--edge);min-width:0}
+.compare-track h3{margin:0 0 5px;font-size:14px;overflow-wrap:anywhere}
+.compare-track canvas{display:block;width:100%;height:190px;touch-action:pan-y;cursor:grab}
+.compare-track canvas.is-panning{cursor:grabbing}
+#compare-inspector{overflow-wrap:anywhere;margin:8px 0;line-height:1.6}
 </style>
 </head>
 <body>
@@ -232,6 +244,25 @@ main{padding-inline:clamp(26px,4vw,64px)}
       <div id="pair-review" class="pair-review" hidden></div><p id="trace-alignment-note" class="small muted" aria-live="polite">Reference e campione allineato disponibili dopo l’allineamento.</p><div class="trace-foot"><span>Traccia nel verso rCRS dopo un allineamento accettato; prima, nel verso originale AB1.</span><span>Zone grigie = escluse dal trimming · Q &lt; 20 = qualità bassa</span></div>
     </section>
 
+    <section id="comparison-card" class="card comparison-card" hidden aria-labelledby="comparison-title">
+      <div class="section-head"><div><h2 id="comparison-title">Confronto cromatogrammi</h2><p class="small muted">Confronta letture dello stesso campione o di campioni diversi, nel verso rCRS.</p></div></div>
+      <p id="comparison-empty" class="small muted">Allinea almeno due letture per visualizzarle insieme.</p>
+      <div id="comparison-controls" hidden>
+        <div id="comparison-reads" class="comparison-reads"></div>
+        <div class="trace-toolbar">
+          <button id="compare-prev" class="button square" aria-label="Tratto precedente">←</button><button id="compare-next" class="button square" aria-label="Tratto successivo">→</button>
+          <label class="inline-field">Basi rCRS in vista<select id="compare-count"><option>5</option><option>10</option><option>15</option><option>20</option><option selected>30</option><option>50</option><option>80</option><option>120</option></select></label>
+          <label class="inline-field">Posizione rCRS<input id="compare-position" type="number" min="1" max="16569" value="15990" inputmode="numeric"></label><button id="compare-go" class="button">Vai</button>
+          <button id="compare-current" class="button">Usa posizione attiva</button>
+        </div>
+        <p id="compare-feedback" class="small muted" role="status"></p>
+        <p class="small muted">Picchi riscalati orizzontalmente sulle colonne rCRS; intensità scalata separatamente per lettura. * = differenza candidata; ? = ambiguità; − = delezione; · = non coperta; ∅ = slot di inserzione vuoto. Le colonne + indicano inserzioni locali, non omologia verificata. Inserzioni terminali senza due ancore escluse dalla vista.</p>
+        <div id="compare-tracks"></div>
+        <div id="compare-inspector" class="small" aria-live="polite"></div>
+        <p class="small muted">Scorri orizzontalmente su qualsiasi traccia per spostarle tutte. Tocca una colonna per confrontare le basi. Il confronto non genera un consenso.</p>
+      </div>
+    </section>
+
     <section class="card results-card" aria-labelledby="results-title"><div class="section-head"><div><p class="eyebrow">03</p><h2 id="results-title">Allineamento e differenze</h2></div><span id="alignment-state" class="pill">Da allineare</span></div>
       <div id="result-empty" class="result-empty">Dopo il controllo del trimming, premi <strong>Allinea alla rCRS</strong>. Il programma cerca entrambe le orientazioni su una reference circolare.</div>
       <div id="result-content" hidden>
@@ -244,7 +275,7 @@ main{padding-inline:clamp(26px,4vw,64px)}
       </div>
     </section>
 
-    <section class="notes-grid"><details class="card notes" open><summary>Come leggere i risultati</summary><p>Una differenza è una candidata da controllare sul cromatogramma. Q20 corrisponde nominalmente a una probabilità di errore di chiamata dell'1%; Q30 allo 0,1%. Un Q elevato da solo non dimostra che una variante sia biologica.</p><p>Le inserzioni e le delezioni sono riportate con le basi di riferimento che le precedono e le seguono. Nelle ripetizioni, la posizione di un indel può non essere unica: la tabella non applica una nomenclatura mitocondriale standardizzata.</p></details><details class="card notes"><summary>Metodo, ambito e riproducibilità</summary><p>Allineamento semiglobale con gap affini: tutta la lettura conservata è allineata a un tratto della reference. Match +2, mismatch −3, apertura gap −6, estensione −1. La reference duplicata consente il passaggio attraverso l'origine; la numerazione viene poi riportata modulo 16.569.</p><p>Puoi caricare più letture e confrontare quelle dello stesso campione per posizione rCRS. Ogni analisi ed esportazione riguarda una sola lettura. Non richiama i picchi, non misura l’eteroplasmia, non costruisce un consenso forward/reverse e non assegna aplogruppi. I Phred sono quelli già presenti nel file AB1.</p><p>SangerLab è un software open source distribuito con licenza MIT. Il parser AB1 è adattato da <a href="https://github.com/animeshkundu/sanger-viewer" target="_blank" rel="noopener noreferrer">Sanger Viewer (Animesh)</a>. Gli algoritmi di trimming, allineamento e analisi delle varianti mitocondriali sono implementati separatamente in SangerLab. Tutte le analisi vengono eseguite localmente nel browser, senza installazioni, account o trasferimento dei dati a server esterni. Esporta i risultati prima di chiudere o ricaricare la pagina.</p></details></section>
+    <section class="notes-grid"><details class="card notes" open><summary>Come leggere i risultati</summary><p>Una differenza è una candidata da controllare sul cromatogramma. Q20 corrisponde nominalmente a una probabilità di errore di chiamata dell'1%; Q30 allo 0,1%. Un Q elevato da solo non dimostra che una variante sia biologica.</p><p>Le inserzioni e le delezioni sono riportate con le basi di riferimento che le precedono e le seguono. Nelle ripetizioni, la posizione di un indel può non essere unica: la tabella non applica una nomenclatura mitocondriale standardizzata.</p></details><details class="card notes"><summary>Metodo, ambito e riproducibilità</summary><p>Allineamento semiglobale con gap affini: tutta la lettura conservata è allineata a un tratto della reference. Match +2, mismatch −3, apertura gap −6, estensione −1. La reference duplicata consente il passaggio attraverso l'origine; la numerazione viene poi riportata modulo 16.569.</p><p>Puoi caricare più letture e confrontare i cromatogrammi dello stesso campione o di campioni diversi per posizione rCRS. Ogni analisi ed esportazione riguarda una sola lettura. Non richiama i picchi, non misura l’eteroplasmia, non costruisce un consenso forward/reverse e non assegna aplogruppi. I Phred sono quelli già presenti nel file AB1.</p><p>SangerLab è un software open source distribuito con licenza MIT. Il parser AB1 è adattato da <a href="https://github.com/animeshkundu/sanger-viewer" target="_blank" rel="noopener noreferrer">Sanger Viewer (Animesh)</a>. Gli algoritmi di trimming, allineamento e analisi delle varianti mitocondriali sono implementati separatamente in SangerLab. Tutte le analisi vengono eseguite localmente nel browser, senza installazioni, account o trasferimento dei dati a server esterni. Esporta i risultati prima di chiudere o ricaricare la pagina.</p></details></section>
     <footer><span>SangerLab</span></footer>
   </main>
   <dialog id="trim-dialog" class="help-dialog" aria-labelledby="trim-dialog-title">
@@ -774,6 +805,22 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
 (function () {
   "use strict";
   const messages = {
+  "Slot di inserzione vuoto": "Empty insertion slot",
+  "Confronto cromatogrammi": "Compare chromatograms",
+  "Confronta letture dello stesso campione o di campioni diversi, nel verso rCRS.": "Compare reads from the same or different samples in rCRS orientation.",
+  "Allinea almeno due letture per visualizzarle insieme.": "Align at least two reads to display them together.",
+  "Basi rCRS in vista": "rCRS bases in view",
+  "Usa posizione attiva": "Use active position",
+  "Picchi riscalati orizzontalmente sulle colonne rCRS; intensità scalata separatamente per lettura. * = differenza candidata; ? = ambiguità; − = delezione; · = non coperta; ∅ = slot di inserzione vuoto. Le colonne + indicano inserzioni locali, non omologia verificata. Inserzioni terminali senza due ancore escluse dalla vista.": "Peaks are horizontally rescaled to rCRS columns; intensity is scaled independently per read. * = candidate difference; ? = ambiguity; − = deletion; · = not covered; ∅ = empty insertion slot. + columns indicate local insertions, not verified homology. Terminal insertions without two anchors are excluded from this view.",
+  "Scorri orizzontalmente su qualsiasi traccia per spostarle tutte. Tocca una colonna per confrontare le basi. Il confronto non genera un consenso.": "Pan horizontally on any trace to move all of them. Tap a column to compare bases. This view does not generate a consensus.",
+  "Seleziona almeno una lettura allineata.": "Select at least one aligned read.",
+  "Seleziona una base allineata nella lettura attiva.": "Select an aligned base in the active read.",
+  "Posizione centrale non coperta dalle letture selezionate.": "Center position is not covered by the selected reads.",
+  "Inserzione locale dopo": "Local insertion after",
+  "Cromatogramma comparativo": "Comparative chromatogram",
+  "Delezione": "Deletion",
+  "Nessun picco": "No peak",
+
   "Non coperta": "Not covered",
   "Non allineata": "Not aligned",
   "Lettura attiva": "Active read",
@@ -791,7 +838,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   "Confronto letture dello stesso campione": "Compare reads from the same sample",
   "Confronto per base allineata; nessun consenso automatico. Le inserzioni non sono confrontate in questa tabella.": "Comparison of aligned bases only; no automatic consensus. Insertions are not compared in this table.",
   "Scorri direttamente sul cromatogramma: due dita sul trackpad, trascinamento con il mouse o swipe orizzontale. Clicca o tocca una base per ispezionarla. Usa due dita per lo zoom sul touchscreen.": "Pan directly on the chromatogram: two fingers on the trackpad, mouse drag or horizontal swipe. Click or tap a base to inspect it. Pinch with two fingers to zoom on a touchscreen.",
-  "Puoi caricare più letture e confrontare quelle dello stesso campione per posizione rCRS. Ogni analisi ed esportazione riguarda una sola lettura. Non richiama i picchi, non misura l’eteroplasmia, non costruisce un consenso forward/reverse e non assegna aplogruppi. I Phred sono quelli già presenti nel file AB1.": "Load multiple reads and compare those from the same sample by rCRS position. Each analysis and export concerns a single read. No base recall, heteroplasmy estimation, forward/reverse consensus or haplogroup assignment. Phred scores are taken from the AB1 file.",
+  "Puoi caricare più letture e confrontare i cromatogrammi dello stesso campione o di campioni diversi per posizione rCRS. Ogni analisi ed esportazione riguarda una sola lettura. Non richiama i picchi, non misura l’eteroplasmia, non costruisce un consenso forward/reverse e non assegna aplogruppi. I Phred sono quelli già presenti nel file AB1.": "Load multiple reads and compare chromatograms from the same or different samples by rCRS position. Each analysis and export concerns a single read. No base recall, heteroplasmy estimation, forward/reverse consensus or haplogroup assignment. Phred scores are taken from the AB1 file.",
   "Apri uno o più .ab1": "Open one or more .ab1 files",
 
   "SangerLab · D-loop e coordinate rCRS": "SangerLab · D-loop and rCRS coordinates",
@@ -1099,7 +1146,46 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   globalThis.SangerI18n={translate};
 })();
 </script>
-  <script>/* SangerLab UI, MIT. Inputs and results stay in memory in this browser. */
+  <script>/* Reference-coordinate projection for comparative display only. MIT. */
+(function(root){
+  'use strict';
+  const wrap=(pos,n)=>((pos-1)%n+n)%n+1;
+  function indexAlignment(result,n){
+    const bases=new Map(),insertions=new Map();
+    let last=null,pending=[];
+    for(const c of result.columns){
+      if(c.rcrsPos===null){pending.push(c);continue;}
+      if(last!==null&&pending.length&&wrap(last+1,n)===c.rcrsPos)insertions.set(last,pending);
+      pending=[];last=c.rcrsPos;bases.set(last,c);
+    }
+    return {bases,insertions};
+  }
+  function windowColumns(indexes,center,count,n){
+    const slots=[];
+    const start=wrap(center-Math.floor(count/2),n);
+    for(let i=0;i<count;i++){
+      const pos=wrap(start+i,n);slots.push({pos,ins:0});
+      // Insertion columns are display slots, not inferred homologous sites.
+      if(i<count-1){const size=Math.max(0,...indexes.map(x=>x.insertions.get(pos)?.length||0));
+        for(let j=1;j<=size;j++)slots.push({pos,ins:j});}
+    }
+    return slots;
+  }
+  function columnAt(index,slot){return slot.ins?index.insertions.get(slot.pos)?.[slot.ins-1]:index.bases.get(slot.pos);}
+  function emptyInsertion(index,slot,n){return !!(slot.ins&&!columnAt(index,slot)&&index.bases.get(slot.pos)?.readIndex0!=null&&index.bases.get(wrap(slot.pos+1,n))?.readIndex0!=null);}
+  // Piecewise linear coordinate transform: every called peak stays centered.
+  // Midpoints use neighboring original AB1 samples, never fabricated signal.
+  function peakBounds(read,i,reverse){
+    const peaks=read.peakPositions,p=peaks[i];
+    const lo=i?(peaks[i-1]+p)/2:Math.max(0,p-(peaks[1]-p||10)/2);
+    const hi=i+1<peaks.length?(p+peaks[i+1])/2:Math.min(read.sampleCount-1,p+(p-peaks[i-1]||10)/2);
+    return {start:reverse?hi:lo,peak:p,end:reverse?lo:hi};
+  }
+  const api={wrap,indexAlignment,windowColumns,columnAt,emptyInsertion,peakBounds};
+  root.SangerCompare=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+})(globalThis);
+
+/* SangerLab UI, MIT. Inputs and results stay in memory in this browser. */
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -1428,7 +1514,110 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     }
     state.alignmentPage=Math.floor(j/40);renderAlignment();
   }
+  // Comparative display: independent view, no changes to analysis or exports.
+  const Compare=globalThis.SangerCompare;
+  const compareState={center:null,chosen:new Map(),indexes:new WeakMap(),rows:[],slots:[],signature:'',pending:false,selected:null};
+  function compareResult(entry){return entry===activeSession?state.result:entry.result;}
+  function compareIndex(result){if(!compareState.indexes.has(result))compareState.indexes.set(result,Compare.indexAlignment(result,N));return compareState.indexes.get(result);}
+  function scheduleComparison(){
+    if(compareState.pending)return;compareState.pending=true;
+    queueMicrotask(()=>{compareState.pending=false;refreshComparison();});
+  }
+  function refreshComparison(){
+    const panel=$('comparison-card'),controls=$('comparison-controls');
+    panel.hidden=sessions.length<2;
+    const available=sessions.filter(e=>compareResult(e)?.summary.accepted);
+    $('comparison-empty').hidden=available.length>=2;controls.hidden=available.length<2;
+    if(panel.hidden||controls.hidden){compareState.signature='';compareState.rows=[];$('compare-tracks').replaceChildren();compareState.center=null;compareState.selected=null;return;}
+    for(const entry of available)if(!compareState.chosen.has(entry))compareState.chosen.set(entry,true);
+    const signature=JSON.stringify([language,...available.map(e=>[sessions.indexOf(e),e.group,compareResult(e).orientation,compareState.chosen.get(e)])]);
+    if(signature!==compareState.signature){
+      compareState.signature=signature;const labels=$('comparison-reads'),tracks=$('compare-tracks');labels.replaceChildren();tracks.replaceChildren();compareState.rows=[];
+      for(const entry of available){
+        const label=element('label'),check=document.createElement('input');check.type='checkbox';check.checked=compareState.chosen.get(entry);check.addEventListener('change',()=>{compareState.chosen.set(entry,check.checked);refreshComparison();});
+        const name=element('span');setText(name,entry.read.fileName+(entry.group?' · '+entry.group:''),false);label.append(check,name);labels.append(label);
+        if(!check.checked)continue;
+        const row=element('div',undefined,'compare-track'),title=element('h3'),canvas=document.createElement('canvas');
+        setText(title,entry.read.fileName+(entry.group?' · '+entry.group:'')+' · '+t(compareResult(entry).orientation),false);
+        canvas.setAttribute('aria-label',t('Cromatogramma comparativo')+' '+entry.read.fileName);row.append(title,canvas);tracks.append(row);
+        const item={entry,canvas};compareState.rows.push(item);bindCompareGesture(item);
+      }
+    }
+    if(compareState.center===null){compareState.center=state.mapping.get(state.selected)?.rcrsPos??compareResult(available[0]).summary.rcrsStart??bundled.origin;}
+    $('compare-position').value=compareState.center;
+    drawComparison();
+  }
+  function compareCenter(pos){
+    compareState.center=Compare.wrap(Math.round(pos),N);compareState.selected=null;$('compare-position').value=compareState.center;drawComparison();
+  }
+  function drawComparison(){
+    if($('comparison-card').hidden||$('comparison-controls').hidden)return;
+    const rows=compareState.rows.filter(row=>compareResult(row.entry)?.summary.accepted);
+    if(!rows.length){text('compare-feedback','Seleziona almeno una lettura allineata.');$('compare-inspector').replaceChildren();return;}
+    const indexes=rows.map(row=>compareIndex(compareResult(row.entry)));
+    const slots=Compare.windowColumns(indexes,compareState.center,Number($('compare-count').value),N);compareState.slots=slots;
+    text('compare-feedback',indexes.some(idx=>idx.bases.has(compareState.center))?'':'Posizione centrale non coperta dalle letture selezionate.');
+    rows.forEach((row,i)=>paintCompareTrack(row,indexes[i],slots));renderCompareInspector(rows,indexes);
+  }
+  function paintCompareTrack(row,index,slots){
+    const {canvas,entry}=row,rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height;if(w<1||h<1)return;
+    const dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+    const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);const left=53,right=w-5,cw=(right-left)/slots.length;if(cw<=0)return;
+    row.geometry={left,right,cw};const read=entry.read,reverse=compareResult(entry).orientation==='reverse';
+    const cols=slots.map(slot=>Compare.columnAt(index,slot));const centerX=i=>left+(i+.5)*cw;
+    let min=0,max=1;const bounds=cols.map(c=>c?.readIndex0!=null?Compare.peakBounds(read,c.readIndex0,reverse):null);
+    for(const bound of bounds){if(!bound)continue;const a=Math.floor(Math.min(bound.start,bound.end)),b=Math.ceil(Math.max(bound.start,bound.end));for(const base of ['A','C','G','T'])for(let j=a;j<=b;j++){const v=read.channels[base][j];min=Math.min(min,v);max=Math.max(max,v);}}
+    ctx.fillStyle=palette.refLane;ctx.fillRect(0,20,w,21);ctx.fillStyle=palette.sampleLane;ctx.fillRect(0,42,w,h-42);
+    ctx.fillStyle=palette.label;ctx.font='10px system-ui';ctx.textAlign='left';ctx.fillText('rCRS',3,14);ctx.fillText('Ref',3,35);ctx.fillText(t('Base'),3,56);ctx.fillText('Q',3,h-8);
+    const y=v=>h-25-(v-min)/(max-min)*(h-101);
+    for(let i=0;i<slots.length;i++){
+      const slot=slots[i],c=cols[i],x=centerX(i),x0=left+i*cw;
+      if(!c||c.op==='D'){ctx.fillStyle=palette.excluded;ctx.fillRect(x0,42,cw,h-42);}
+      if(c&&['X','I','?','D'].includes(c.op)){ctx.fillStyle=palette.diff;ctx.fillRect(x0,42,cw,h-42);}
+      if(compareState.selected?.pos===slot.pos&&compareState.selected?.ins===slot.ins){ctx.fillStyle=palette.selected;ctx.fillRect(x0,0,cw,h);}
+      ctx.textAlign='center';ctx.font='9px system-ui';ctx.fillStyle=palette.label;
+      if(slot.ins){if(cw>=8)ctx.fillText('+',x,14);}else if(cw>=31||slot.pos%Math.max(1,Math.ceil(34/cw))===0||slot.pos===1)ctx.fillText(String(slot.pos),x,14);
+      const ref=slot.ins?'−':canonical[slot.pos-1],base=c?(c.readBase==='-'?'−':c.readBase):Compare.emptyInsertion(index,slot,N)?'∅':'·';
+      ctx.font=`bold ${Math.max(7,Math.min(13,cw*.85))}px monospace`;ctx.fillStyle=colors[ref]||palette.refLabel;ctx.fillText(ref,x,35);ctx.fillStyle=colors[base]||palette.unmapped;ctx.fillText(base,x,56);
+      if(c&&['X','I','D','?'].includes(c.op)){ctx.font='bold 14px Arial';ctx.fillStyle=palette.marker;ctx.fillText(c.op==='?'?'?':'*',x,71);}
+      if(c?.quality!=null){ctx.fillStyle=c.quality<20?palette.qLow:palette.qHigh;ctx.fillRect(x0+cw*.15,h-5-Math.min(60,c.quality)/60*9,cw*.7,Math.min(60,c.quality)/60*9);if(cw>=15){ctx.fillStyle=palette.label;ctx.font='9px system-ui';ctx.fillText(String(c.quality),x,h-16);}}
+      const b=bounds[i];if(!b)continue;
+      const sampleAt=f=>f<=.5?b.start+(b.peak-b.start)*f*2:b.peak+(b.end-b.peak)*(f-.5)*2;
+      // Interpolate original trace samples only; no fabricated peaks or bridging gaps.
+      const steps=Math.max(2,Math.ceil(Math.abs(b.end-b.start)),Math.min(30,Math.ceil(cw)));
+      ctx.save();ctx.beginPath();ctx.rect(x0,73,cw,h-95);ctx.clip();
+      for(const base of ['G','C','A','T']){
+        const channel=read.channels[reverse?Core.reverseComplement(base):base];ctx.strokeStyle=colors[base];ctx.lineWidth=1.35;ctx.beginPath();
+        for(let j=0;j<=steps;j++){const f=j/steps,s=sampleAt(f),a=Math.floor(s),z=Math.min(channel.length-1,a+1),v=channel[a]+(channel[z]-channel[a])*(s-a);if(j===0)ctx.moveTo(x0+cw*f,y(v));else ctx.lineTo(x0+cw*f,y(v));}ctx.stroke();
+      }ctx.restore();
+    }
+    ctx.strokeStyle=palette.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,h-23);ctx.lineTo(right,h-23);ctx.stroke();
+  }
+  function renderCompareInspector(rows,indexes){
+    const box=$('compare-inspector');box.replaceChildren();const slot=compareState.selected??{pos:compareState.center,ins:0};
+    const title=element('strong');setText(title,(slot.ins?t('Inserzione locale dopo'):'rCRS')+' '+slot.pos+(slot.ins?' +'+slot.ins:''),false);box.append(title);
+    rows.forEach((row,i)=>{const c=Compare.columnAt(indexes[i],slot),line=element('div');setText(line,row.entry.read.fileName+' · '+(!c?t(Compare.emptyInsertion(indexes[i],slot,N)?'Slot di inserzione vuoto':'Non coperta'):c.op==='D'?t('Delezione')+' · '+t('Nessun picco'):`${c.readBase} · Q${c.quality??'—'} · AB1 ${c.readIndex0+1}`),false);box.append(line);});
+  }
+  function bindCompareGesture(row){
+    const canvas=row.canvas;let drag=null,remainder=0,lastWheel=0;
+    canvas.addEventListener('wheel',e=>{if(e.ctrlKey||!row.geometry)return;let d=e.deltaX;if(e.shiftKey&&Math.abs(d)<Math.abs(e.deltaY))d=e.deltaY;else if(Math.abs(d)<=Math.abs(e.deltaY))return;if(!d)return;e.preventDefault();if(e.timeStamp-lastWheel>200)remainder=0;lastWheel=e.timeStamp;const width=row.geometry.right-row.geometry.left;remainder+=d*(e.deltaMode===1?16:e.deltaMode===2?width:1)*Number($('compare-count').value)/width;const step=Math.trunc(remainder);remainder-=step;if(step)compareCenter(compareState.center+step);},{passive:false});
+    canvas.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0||!row.geometry)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,center:compareState.center,axis:null,bpp:Number($('compare-count').value)/(row.geometry.right-row.geometry.left)};canvas.setPointerCapture(e.pointerId);});
+    canvas.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.axis&&Math.max(Math.abs(dx),Math.abs(dy))>=6)drag.axis=Math.abs(dx)>=Math.abs(dy)?'x':'y';if(drag.axis==='x'){canvas.classList.add('is-panning');compareCenter(drag.center-dx*drag.bpp);}});
+    canvas.addEventListener('pointerup',e=>{if(drag?.id!==e.pointerId)return;const g=drag;drag=null;canvas.classList.remove('is-panning');if(!g.axis&&Math.max(Math.abs(e.clientX-g.x),Math.abs(e.clientY-g.y))<6){const i=Math.floor((e.clientX-canvas.getBoundingClientRect().left-row.geometry.left)/row.geometry.cw);if(compareState.slots[i]){compareState.selected=compareState.slots[i];drawComparison();}}});
+    for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{if(drag?.id===e.pointerId){drag=null;canvas.classList.remove('is-panning');}});
+  }
+  function initComparison(){
+    const go=()=>{const p=Number($('compare-position').value);if(!Number.isInteger(p)||p<1||p>N){text('compare-feedback','Posizione non valida.');return;}compareCenter(p);};
+    $('compare-go').addEventListener('click',go);$('compare-position').addEventListener('keydown',e=>{if(e.key==='Enter')go();});
+    $('compare-prev').addEventListener('click',()=>compareCenter(compareState.center-Math.max(1,Math.floor(Number($('compare-count').value)*.7))));
+    $('compare-next').addEventListener('click',()=>compareCenter(compareState.center+Math.max(1,Math.floor(Number($('compare-count').value)*.7))));
+    $('compare-count').addEventListener('change',()=>{compareState.selected=null;drawComparison();});
+    $('compare-current').addEventListener('click',()=>{const p=state.mapping.get(state.selected)?.rcrsPos;if(p==null){text('compare-feedback','Seleziona una base allineata nella lettura attiva.');return;}compareCenter(p);});
+    new ResizeObserver(()=>drawComparison()).observe($('comparison-card'));
+  }
+
   function renderPairReview(){
+    scheduleComparison();
     const panel=$('pair-review');panel.replaceChildren();panel.hidden=true;
     if(!activeSession?.group||!state.result?.summary.accepted||state.selected===null)return;
     const pos=state.mapping.get(state.selected)?.rcrsPos;if(pos==null)return;
@@ -1513,7 +1702,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   const cell=value=>String(value??'').replace(/[\t\r\n]/g,' ');
   const tsv=rows=>rows.map(row=>row.map(cell).join('\t')).join('\n')+'\n';
   function report() {
-    return {tool:'SangerLab',version:'1.1.0',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
+    return {tool:'SangerLab',version:'1.1.1',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
   }
   function exportResults(kind) {
     if(!state.result)return;const name=cleanName(state.read.fileName),r=state.result,s=r.summary,trim=state.analysisTrim;
@@ -1657,6 +1846,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   for(const name of ['dragleave','drop'])drop.addEventListener(name,e=>{e.preventDefault();drop.classList.remove('dragging');if(name==='drop')loadReads(e.dataTransfer.files);});
   $('theme-toggle').addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';applyTheme(next);savePreference('sangerlab-theme',next);});
   $('language-select').addEventListener('change',event=>setLanguage(event.target.value));
+  initComparison();
   applyTheme(readPreference('sangerlab-theme')==='dark'?'dark':'light');
   new ResizeObserver(()=>drawTrace()).observe($('trace-canvas'));
   setReference({name:bundled.name,sequence:bundled.sequence});

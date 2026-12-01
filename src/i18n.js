@@ -2,6 +2,22 @@
 (function () {
   "use strict";
   const messages = {
+  "Slot di inserzione vuoto": "Empty insertion slot",
+  "Confronto cromatogrammi": "Compare chromatograms",
+  "Confronta letture dello stesso campione o di campioni diversi, nel verso rCRS.": "Compare reads from the same or different samples in rCRS orientation.",
+  "Allinea almeno due letture per visualizzarle insieme.": "Align at least two reads to display them together.",
+  "Basi rCRS in vista": "rCRS bases in view",
+  "Usa posizione attiva": "Use active position",
+  "Picchi riscalati orizzontalmente sulle colonne rCRS; intensità scalata separatamente per lettura. * = differenza candidata; ? = ambiguità; − = delezione; · = non coperta; ∅ = slot di inserzione vuoto. Le colonne + indicano inserzioni locali, non omologia verificata. Inserzioni terminali senza due ancore escluse dalla vista.": "Peaks are horizontally rescaled to rCRS columns; intensity is scaled independently per read. * = candidate difference; ? = ambiguity; − = deletion; · = not covered; ∅ = empty insertion slot. + columns indicate local insertions, not verified homology. Terminal insertions without two anchors are excluded from this view.",
+  "Scorri orizzontalmente su qualsiasi traccia per spostarle tutte. Tocca una colonna per confrontare le basi. Il confronto non genera un consenso.": "Pan horizontally on any trace to move all of them. Tap a column to compare bases. This view does not generate a consensus.",
+  "Seleziona almeno una lettura allineata.": "Select at least one aligned read.",
+  "Seleziona una base allineata nella lettura attiva.": "Select an aligned base in the active read.",
+  "Posizione centrale non coperta dalle letture selezionate.": "Center position is not covered by the selected reads.",
+  "Inserzione locale dopo": "Local insertion after",
+  "Cromatogramma comparativo": "Comparative chromatogram",
+  "Delezione": "Deletion",
+  "Nessun picco": "No peak",
+
   "Non coperta": "Not covered",
   "Non allineata": "Not aligned",
   "Lettura attiva": "Active read",
@@ -19,7 +35,7 @@
   "Confronto letture dello stesso campione": "Compare reads from the same sample",
   "Confronto per base allineata; nessun consenso automatico. Le inserzioni non sono confrontate in questa tabella.": "Comparison of aligned bases only; no automatic consensus. Insertions are not compared in this table.",
   "Scorri direttamente sul cromatogramma: due dita sul trackpad, trascinamento con il mouse o swipe orizzontale. Clicca o tocca una base per ispezionarla. Usa due dita per lo zoom sul touchscreen.": "Pan directly on the chromatogram: two fingers on the trackpad, mouse drag or horizontal swipe. Click or tap a base to inspect it. Pinch with two fingers to zoom on a touchscreen.",
-  "Puoi caricare più letture e confrontare quelle dello stesso campione per posizione rCRS. Ogni analisi ed esportazione riguarda una sola lettura. Non richiama i picchi, non misura l’eteroplasmia, non costruisce un consenso forward/reverse e non assegna aplogruppi. I Phred sono quelli già presenti nel file AB1.": "Load multiple reads and compare those from the same sample by rCRS position. Each analysis and export concerns a single read. No base recall, heteroplasmy estimation, forward/reverse consensus or haplogroup assignment. Phred scores are taken from the AB1 file.",
+  "Puoi caricare più letture e confrontare i cromatogrammi dello stesso campione o di campioni diversi per posizione rCRS. Ogni analisi ed esportazione riguarda una sola lettura. Non richiama i picchi, non misura l’eteroplasmia, non costruisce un consenso forward/reverse e non assegna aplogruppi. I Phred sono quelli già presenti nel file AB1.": "Load multiple reads and compare chromatograms from the same or different samples by rCRS position. Each analysis and export concerns a single read. No base recall, heteroplasmy estimation, forward/reverse consensus or haplogroup assignment. Phred scores are taken from the AB1 file.",
   "Apri uno o più .ab1": "Open one or more .ab1 files",
 
   "SangerLab · D-loop e coordinate rCRS": "SangerLab · D-loop and rCRS coordinates",

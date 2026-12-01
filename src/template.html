@@ -88,6 +88,25 @@
       <div id="pair-review" class="pair-review" hidden></div><p id="trace-alignment-note" class="small muted" aria-live="polite">Reference e campione allineato disponibili dopo l’allineamento.</p><div class="trace-foot"><span>Traccia nel verso rCRS dopo un allineamento accettato; prima, nel verso originale AB1.</span><span>Zone grigie = escluse dal trimming · Q &lt; 20 = qualità bassa</span></div>
     </section>
 
+    <section id="comparison-card" class="card comparison-card" hidden aria-labelledby="comparison-title">
+      <div class="section-head"><div><h2 id="comparison-title">Confronto cromatogrammi</h2><p class="small muted">Confronta letture dello stesso campione o di campioni diversi, nel verso rCRS.</p></div></div>
+      <p id="comparison-empty" class="small muted">Allinea almeno due letture per visualizzarle insieme.</p>
+      <div id="comparison-controls" hidden>
+        <div id="comparison-reads" class="comparison-reads"></div>
+        <div class="trace-toolbar">
+          <button id="compare-prev" class="button square" aria-label="Tratto precedente">←</button><button id="compare-next" class="button square" aria-label="Tratto successivo">→</button>
+          <label class="inline-field">Basi rCRS in vista<select id="compare-count"><option>5</option><option>10</option><option>15</option><option>20</option><option selected>30</option><option>50</option><option>80</option><option>120</option></select></label>
+          <label class="inline-field">Posizione rCRS<input id="compare-position" type="number" min="1" max="16569" value="15990" inputmode="numeric"></label><button id="compare-go" class="button">Vai</button>
+          <button id="compare-current" class="button">Usa posizione attiva</button>
+        </div>
+        <p id="compare-feedback" class="small muted" role="status"></p>
+        <p class="small muted">Picchi riscalati orizzontalmente sulle colonne rCRS; intensità scalata separatamente per lettura. * = differenza candidata; ? = ambiguità; − = delezione; · = non coperta; ∅ = slot di inserzione vuoto. Le colonne + indicano inserzioni locali, non omologia verificata. Inserzioni terminali senza due ancore escluse dalla vista.</p>
+        <div id="compare-tracks"></div>
+        <div id="compare-inspector" class="small" aria-live="polite"></div>
+        <p class="small muted">Scorri orizzontalmente su qualsiasi traccia per spostarle tutte. Tocca una colonna per confrontare le basi. Il confronto non genera un consenso.</p>
+      </div>
+    </section>
+
     <section class="card results-card" aria-labelledby="results-title"><div class="section-head"><div><p class="eyebrow">03</p><h2 id="results-title">Allineamento e differenze</h2></div><span id="alignment-state" class="pill">Da allineare</span></div>
       <div id="result-empty" class="result-empty">Dopo il controllo del trimming, premi <strong>Allinea alla rCRS</strong>. Il programma cerca entrambe le orientazioni su una reference circolare.</div>
       <div id="result-content" hidden>
@@ -100,7 +119,7 @@
       </div>
     </section>
 
-    <section class="notes-grid"><details class="card notes" open><summary>Come leggere i risultati</summary><p>Una differenza è una candidata da controllare sul cromatogramma. Q20 corrisponde nominalmente a una probabilità di errore di chiamata dell'1%; Q30 allo 0,1%. Un Q elevato da solo non dimostra che una variante sia biologica.</p><p>Le inserzioni e le delezioni sono riportate con le basi di riferimento che le precedono e le seguono. Nelle ripetizioni, la posizione di un indel può non essere unica: la tabella non applica una nomenclatura mitocondriale standardizzata.</p></details><details class="card notes"><summary>Metodo, ambito e riproducibilità</summary><p>Allineamento semiglobale con gap affini: tutta la lettura conservata è allineata a un tratto della reference. Match +2, mismatch −3, apertura gap −6, estensione −1. La reference duplicata consente il passaggio attraverso l'origine; la numerazione viene poi riportata modulo 16.569.</p><p>Puoi caricare più letture e confrontare quelle dello stesso campione per posizione rCRS. Ogni analisi ed esportazione riguarda una sola lettura. Non richiama i picchi, non misura l’eteroplasmia, non costruisce un consenso forward/reverse e non assegna aplogruppi. I Phred sono quelli già presenti nel file AB1.</p><p>SangerLab è un software open source distribuito con licenza MIT. Il parser AB1 è adattato da <a href="https://github.com/animeshkundu/sanger-viewer" target="_blank" rel="noopener noreferrer">Sanger Viewer (Animesh)</a>. Gli algoritmi di trimming, allineamento e analisi delle varianti mitocondriali sono implementati separatamente in SangerLab. Tutte le analisi vengono eseguite localmente nel browser, senza installazioni, account o trasferimento dei dati a server esterni. Esporta i risultati prima di chiudere o ricaricare la pagina.</p></details></section>
+    <section class="notes-grid"><details class="card notes" open><summary>Come leggere i risultati</summary><p>Una differenza è una candidata da controllare sul cromatogramma. Q20 corrisponde nominalmente a una probabilità di errore di chiamata dell'1%; Q30 allo 0,1%. Un Q elevato da solo non dimostra che una variante sia biologica.</p><p>Le inserzioni e le delezioni sono riportate con le basi di riferimento che le precedono e le seguono. Nelle ripetizioni, la posizione di un indel può non essere unica: la tabella non applica una nomenclatura mitocondriale standardizzata.</p></details><details class="card notes"><summary>Metodo, ambito e riproducibilità</summary><p>Allineamento semiglobale con gap affini: tutta la lettura conservata è allineata a un tratto della reference. Match +2, mismatch −3, apertura gap −6, estensione −1. La reference duplicata consente il passaggio attraverso l'origine; la numerazione viene poi riportata modulo 16.569.</p><p>Puoi caricare più letture e confrontare i cromatogrammi dello stesso campione o di campioni diversi per posizione rCRS. Ogni analisi ed esportazione riguarda una sola lettura. Non richiama i picchi, non misura l’eteroplasmia, non costruisce un consenso forward/reverse e non assegna aplogruppi. I Phred sono quelli già presenti nel file AB1.</p><p>SangerLab è un software open source distribuito con licenza MIT. Il parser AB1 è adattato da <a href="https://github.com/animeshkundu/sanger-viewer" target="_blank" rel="noopener noreferrer">Sanger Viewer (Animesh)</a>. Gli algoritmi di trimming, allineamento e analisi delle varianti mitocondriali sono implementati separatamente in SangerLab. Tutte le analisi vengono eseguite localmente nel browser, senza installazioni, account o trasferimento dei dati a server esterni. Esporta i risultati prima di chiudere o ricaricare la pagina.</p></details></section>
     <footer><span>SangerLab</span></footer>
   </main>
   <dialog id="trim-dialog" class="help-dialog" aria-labelledby="trim-dialog-title">
@@ -129,6 +148,7 @@
   <script id="sanger-core">/*__CORE__*/</script>
   <script>/*__ABIF__*/</script>
   <script>/*__I18N__*/</script>
-  <script>/*__APP__*/</script>
+  <script>/*__COMPARE__*/
+/*__APP__*/</script>
 </body>
 </html>

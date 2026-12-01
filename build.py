@@ -18,6 +18,7 @@ def main():
         'CORE': (source / 'core.js').read_text(),
         'ABIF': (source / 'abif.js').read_text(),
         'I18N': (source / 'i18n.js').read_text(),
+        'COMPARE': (source / 'compare.js').read_text(),
         'APP': (source / 'app.js').read_text(),
     }
     for name, value in pieces.items():
