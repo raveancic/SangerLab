@@ -315,14 +315,24 @@
     for(const row of [{name:'rCRS',key:'rcrsPos',coord:true},{name:'FASTA',key:'fastaPos',coord:true},{name:'Reference',key:'refBase'},{name:'Lettura',key:'readBase'},{name:'Q',key:'quality'},{name:'AB1',key:'readPos',coord:true}]){const tr=element('tr');tr.append(element('th',row.name,'row-name'));for(const c of slice){let val=c[row.key];if(val===null)val=row.key.includes('Pos')&&c.op==='I'?'+':'−';const td=element('td',String(val),(row.coord?'coord ':'')+(['X','I','D','?'].includes(c.op)?'mismatch ':'')+(c.lowQuality?'lowq ':'')+(c.rcrsPos===1?'origin-cell ':'')+(c.readIndex0!==null?'base-click':''));if(row.key==='readBase'||row.key==='refBase')td.style.color=colors[c[row.key]]||palette.amb;if(c.readIndex0!==null)td.addEventListener('click',()=>jumpToRead(c.readIndex0));tr.append(td);}body.append(tr);}table.append(body);$('alignment-grid').replaceChildren(table);
   }
   function download(name,content,type='text/plain;charset=utf-8') {
-    const url=URL.createObjectURL(new Blob([content],{type}));const a=element('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    const fasta = name.endsWith('.fasta');
+    // FASTA is a file, not a text preview: preserve exact UTF-8 bytes and the filename.
+    // An octet-stream avoids a text/plain-to-.txt association on some mobile browsers.
+    const payload = fasta
+      ? new File([new TextEncoder().encode(content)], name, {type:'application/octet-stream'})
+      : new Blob([content], {type});
+    const url=URL.createObjectURL(payload);
+    const a=element('a');a.href=url;a.download=name;document.body.append(a);
+    a.click();a.remove();
+    // Mobile download managers may consume blob URLs asynchronously.
+    setTimeout(()=>URL.revokeObjectURL(url),fasta?60000:1000);
   }
   const wrap=seq=>(seq.match(/.{1,80}/g)||[]).join('\n');
   const cleanName=name=>name.replace(/\.[^.]+$/,'').replace(/[^A-Za-z0-9_-]/g,'_').slice(0,100)||'lettura';
   const cell=value=>String(value??'').replace(/[\t\r\n]/g,' ');
   const tsv=rows=>rows.map(row=>row.map(cell).join('\t')).join('\n')+'\n';
   function report() {
-    return {tool:'SangerLab',version:'1.0.7',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
+    return {tool:'SangerLab',version:'1.0.8',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
   }
   function exportResults(kind) {
     if(!state.result)return;const name=cleanName(state.read.fileName),r=state.result,s=r.summary,trim=state.analysisTrim;

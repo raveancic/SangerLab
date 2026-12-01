@@ -1,9 +1,3 @@
----
-noteId: "5bbdfe40ece511f1bdeb6ddb15e9df8a"
-tags: []
-
----
-
 # Verifica della versione pilota 0.1.0
 
 Data: 26 novembre 2026. Questi risultati descrivono i controlli eseguiti su questa
@@ -139,3 +133,15 @@ Presentation-only update: compact English README, icon-only theme switch, remove
 - Node.js: 34/34 tests passed (31 existing tests and 3 localization tests). Run `node --test tests/*.test.cjs`.
 - Chromium: HTML was loaded using Playwright's in-memory document API (direct navigation to local files and localhost was blocked by the test environment). Verified IT/EN switching before and after alignment of a local AB1, both help dialogs, translated results/warnings and invalid AB1 error, theme toggle, and header layout at viewport widths 360, 390, 768 and 1280 pixels. The real AB1 retained 857 bases and produced 11 candidate differences; analysis objects remained equal after language switches. No browser page errors were observed.
 - Preference persistence across page reload and native touchscreen behavior were not verified in this environment. Verify them on the deployed HTTPS site and physical devices. No live GitHub deployment was performed.
+
+## v1.0.8 - FASTA download compatibility
+
+The FASTA serialization is unchanged: ASCII header with analysis metadata, 80-base sequence lines, LF line endings and a final LF. FASTA downloads now use an explicitly named File containing TextEncoder bytes with MIME type application/octet-stream, rather than a text/plain Blob. The object URL remains valid for 60 seconds to accommodate asynchronous mobile download managers. Other export types are unchanged.
+
+Validation performed:
+- All 34 Node tests (ABIF, core and i18n) passed; JavaScript syntax checked.
+- Scientific core and ABIF parser are byte-identical to the previous sources.
+- Chromium UI test with a local real AB1 (not distributed): 857 retained bases, 11 candidate differences. Intercepted FASTA download payloads and suggested names for the previous release desktop and v1.0.8 desktop, mobile-emulated Italian and mobile-emulated English. Both single-read and alignment FASTA payloads were byte-identical in all four contexts. Biopython parsed the payloads and the sequences matched the analysis results.
+- The user-provided working FASTA was inspected for its header, line width and LF convention. No user sequence data are included in this update.
+
+Limitations: browser policy prevents testing an actual saved download here; the UI test intercepted the generated Blob/File and anchor instead, with CSP bypass enabled only for the test harness. Native Android/iOS download handling and HaploGrep upload were not tested. The problematic mobile file was not provided, so a MIME/filename handling issue remains a hypothesis, not a confirmed root cause.

@@ -1,4 +1,4 @@
-# SangerLab v1.0.7
+# SangerLab v1.0.8
 
 SangerLab is a lightweight, browser-based tool for Sanger sequencing analysis, developed for the Conservation Genetics course at the University of Pavia.
 
@@ -17,7 +17,7 @@ https://raveancic.github.io/SangerLab/
 - Canonical rCRS coordinate mapping.
 - Identification and visualization of candidate substitutions and indels.
 - Interactive navigation using mouse, trackpad or touchscreen.
-- FASTA, TSV and JSON export.
+- FASTA, TSV and JSON export, with explicit FASTA file downloads for mobile browsers.
 - Light and dark modes.
 
 ## Usage
