@@ -127,3 +127,22 @@ main{padding-inline:clamp(26px,4vw,64px)}
 .compare-track canvas{display:block;width:100%;height:190px;touch-action:pan-y;cursor:grab}
 .compare-track canvas.is-panning{cursor:grabbing}
 #compare-inspector{overflow-wrap:anywhere;margin:8px 0;line-height:1.6}
+
+/* Read selectors and diagnostics, synchronized across the single-read views. */
+.section-read-picker{margin:0 0 12px;max-width:620px}
+.section-read-picker select{width:100%;min-width:0;max-width:100%}
+.compare-picker{padding:12px;border:2px solid var(--edge);border-radius:5px;margin:12px 0;background:var(--subsurface)}
+.compare-picker-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.compare-picker-head h3{margin:0 0 4px;font-size:15px}.compare-picker-head p{margin:0}
+.compare-actions{display:flex;flex-wrap:wrap;gap:8px}
+.comparison-reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px}
+.comparison-reads .compare-read-option{padding:9px;border:1px solid var(--edge);border-radius:4px;background:var(--surface);min-width:0;min-height:44px;cursor:pointer}
+.compare-read-info{display:flex;flex-direction:column;min-width:0;gap:3px;overflow-wrap:anywhere}
+.compare-read-option.unavailable{opacity:.7;cursor:default}
+.compare-read-option:has(input:checked){border-color:var(--green);box-shadow:inset 3px 0 var(--green)}
+#compare-selection-count{margin:6px 0 0;font-weight:700}
+.alignment-diagnostics{margin:12px 0;padding:12px;border:2px solid var(--edge);border-left:6px solid var(--pink);border-radius:4px;background:var(--subsurface)}
+.alignment-diagnostics h3{margin:0 0 10px;font-size:16px}.alignment-diagnostics p{margin:8px 0 0}
+.diagnostic-counts{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;margin:12px 0}
+.check-pass{color:var(--a);font-weight:700}.check-fail{color:var(--danger);font-weight:700}
+.status-checks{margin:6px 0;padding-left:22px}

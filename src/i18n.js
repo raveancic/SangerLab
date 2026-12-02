@@ -2,6 +2,39 @@
 (function () {
   "use strict";
   const messages = {
+  "Lettura visualizzata": "Displayed read",
+  "Seleziona le letture da confrontare": "Select reads to compare",
+  "Sono selezionabili solo le letture con allineamento accettato. La selezione è indipendente dalla lettura attiva.": "Only reads with accepted alignments can be selected. This selection is independent of the active read.",
+  "Seleziona tutte": "Select all",
+  "Deseleziona tutte": "Deselect all",
+  "Seleziona almeno due letture con allineamento accettato per confrontarle.": "Select at least two reads with accepted alignments to compare them.",
+  "Identità con la reference": "Reference identity",
+  "Lunghezza dopo trimming": "Length after trimming",
+  "Basi della reference allineate": "Aligned reference bases",
+  "Allineamento non accettato: controlli falliti": "Alignment not accepted: failed checks",
+  "richiesto": "required",
+  "Consulta la diagnostica in Allineamento e differenze.": "See the diagnostics in Alignment and differences.",
+  "Diagnostica dell’allineamento non accettato": "Diagnostics for the rejected alignment",
+  "Controllo": "Check",
+  "Osservato": "Observed",
+  "Richiesto": "Required",
+  "Esito": "Result",
+  "Superato": "Passed",
+  "Fallito": "Failed",
+  "Match": "Matches",
+  "Mismatch": "Mismatches",
+  "Basi inserite": "Inserted bases",
+  "Basi eliminate (delezioni)": "Deleted bases",
+  "Colonne ambigue": "Ambiguous columns",
+  "Colonne totali": "Total columns",
+  "Basi a bassa qualità": "Low-quality bases",
+  "Phred medio": "Mean Phred",
+  "Identità = match / colonne totali (incluse sostituzioni, gap e ambiguità). La qualità bassa è un avviso, non una soglia di accettazione.": "Identity = matches / total columns (including mismatches, gaps and ambiguous bases). Low quality is a warning, not an acceptance threshold.",
+  "Identità bassa: controlla picchi, estremità del trimming e orientamento. Verifica che il prodotto sequenziato corrisponda alla regione attesa.": "Low identity: check peaks, trimming boundaries and orientation. Verify that the sequenced product matches the expected region.",
+  "Lettura troppo corta: verifica se è possibile conservare altre basi affidabili modificando il trimming.": "Read too short: check whether more reliable bases can be retained by adjusting the trimming.",
+  "Nessuna base della reference allineata: controlla la specificità della lettura e il trimming.": "No reference bases aligned: check read specificity and trimming.",
+  "Le differenze mostrate sotto sono ipotesi non validate. La lettura non è inclusa nel confronto dei cromatogrammi.": "The differences shown below are unvalidated hypotheses. This read is excluded from chromatogram comparison.",
+
   "Slot di inserzione vuoto": "Empty insertion slot",
   "Confronto cromatogrammi": "Compare chromatograms",
   "Confronta letture dello stesso campione o di campioni diversi, nel verso rCRS.": "Compare reads from the same or different samples in rCRS orientation.",
@@ -293,6 +326,7 @@
 
   const grouped = value => String(value).replace(/(?<=\d)\.(?=\d{3}(?:\D|$))/g, ',');
   const patterns = [
+    [/^(\d+) di (\d+) letture idonee selezionate · (\d+) caricate$/, '$1 of $2 eligible reads selected · $3 loaded'],
     [/^Posizione rCRS: (\d+)$/,'rCRS position: $1'],
     [/^Trimming non valido: indica prima e ultima base, incluse, fra 1 e (\d+)\.$/, 'Invalid trimming: enter first and last bases, inclusive, between 1 and $1.'],
     [/^Questa versione richiede la rCRS completa di (.+) posizioni, originale o ruotata\.$/, (_,n)=>`This version requires the complete ${grouped(n)}-position rCRS, original or rotated.`],

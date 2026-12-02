@@ -32,3 +32,11 @@ test('workspace and coordinate-navigation messages are localized',()=>{
   assert.equal(tr('Confronto letture dello stesso campione','en'),'Compare reads from the same sample');
   assert.equal(tr('Non coperta','en'),'Not covered');
 });
+
+test('failed checks and comparative selection labels are translated',()=>{
+  assert.equal(tr('Lunghezza dopo trimming','en'),'Length after trimming');
+  assert.equal(tr('Allineamento non accettato: controlli falliti','en'),'Alignment not accepted: failed checks');
+  assert.equal(tr('Fallito','en'),'Failed');
+  assert.equal(tr('2 di 3 letture idonee selezionate · 4 caricate','en'),'2 of 3 eligible reads selected · 4 loaded');
+  assert.equal(tr('Lettura visualizzata','en'),'Displayed read');
+});

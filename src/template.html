@@ -80,6 +80,7 @@
 
     <section class="card trace-card" aria-labelledby="trace-title">
       <div class="section-head"><div><p class="eyebrow">02</p><div class="field-heading"><h2 id="trace-title">Cromatogramma e qualità</h2><button type="button" class="help-trigger" id="help-quality" aria-haspopup="dialog" aria-controls="quality-dialog" aria-label="Come si interpretano i punteggi Phred?">?</button></div></div><div class="legend"><span class="base-a">● A</span><span class="base-c">● C</span><span class="base-g">● G</span><span class="base-t">● T</span></div></div>
+      <div class="section-read-picker" id="trace-read-picker" hidden><label class="field">Lettura visualizzata<select id="trace-read-select"></select></label></div>
       <div class="trace-toolbar"><div class="nav-buttons"><button id="prev-trace" class="button square" aria-label="Tratto precedente" disabled>←</button><button id="next-trace" class="button square" aria-label="Tratto successivo" disabled>→</button></div><label class="inline-field">Basi in vista<select id="view-count"><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option><option selected>50</option><option>80</option><option>120</option></select></label><label class="inline-field jump-field">Vai alla posizione<select id="jump-coordinate" aria-label="Sistema di coordinate"><option value="ab1">AB1</option><option value="rcrs">rCRS</option><option value="fasta">FASTA</option></select><input type="number" id="jump-base" value="1" min="1" inputmode="numeric" disabled><button id="jump-button" class="button" disabled>Vai</button></label><span id="trace-range" class="small muted">In attesa di un cromatogramma</span></div>
       <p id="jump-feedback" class="small muted" role="status" aria-live="polite"></p><p class="trace-reference-banner"><strong>Reference rCRS</strong> · Le basi di riferimento compaiono nella riga viola sopra le basi del campione dopo l’allineamento. <strong>*</strong> = differenza candidata; <strong>?</strong> = base ambigua.</p><div class="canvas-wrap"><canvas id="trace-canvas" aria-label="Cromatogramma, basi della reference e del campione, barre di qualità. Tocca un picco per leggere i dettagli."></canvas><div id="trace-empty" class="empty-overlay"><div class="empty-symbol" aria-hidden="true">∿</div><h3>Nessun cromatogramma caricato.</h3><p>Carica un .ab1 e tocca una base per ispezionarla.</p></div></div>
       <p class="trace-gesture-hint">Scorri direttamente sul cromatogramma: due dita sul trackpad, trascinamento con il mouse o swipe orizzontale. Clicca o tocca una base per ispezionarla. Usa due dita per lo zoom sul touchscreen.</p>
@@ -90,9 +91,13 @@
 
     <section id="comparison-card" class="card comparison-card" hidden aria-labelledby="comparison-title">
       <div class="section-head"><div><h2 id="comparison-title">Confronto cromatogrammi</h2><p class="small muted">Confronta letture dello stesso campione o di campioni diversi, nel verso rCRS.</p></div></div>
-      <p id="comparison-empty" class="small muted">Allinea almeno due letture per visualizzarle insieme.</p>
-      <div id="comparison-controls" hidden>
+      <div class="compare-picker">
+        <div class="compare-picker-head"><div><h3>Seleziona le letture da confrontare</h3><p class="small muted">Sono selezionabili solo le letture con allineamento accettato. La selezione è indipendente dalla lettura attiva.</p></div><div class="compare-actions"><button id="compare-all" class="button small-button">Seleziona tutte</button><button id="compare-none" class="button small-button">Deseleziona tutte</button></div></div>
         <div id="comparison-reads" class="comparison-reads"></div>
+        <p id="compare-selection-count" class="small" role="status" aria-live="polite"></p>
+      </div>
+      <p id="comparison-empty" class="small muted">Seleziona almeno due letture con allineamento accettato per confrontarle.</p>
+      <div id="comparison-controls" hidden>
         <div class="trace-toolbar">
           <button id="compare-prev" class="button square" aria-label="Tratto precedente">←</button><button id="compare-next" class="button square" aria-label="Tratto successivo">→</button>
           <label class="inline-field">Basi rCRS in vista<select id="compare-count"><option>5</option><option>10</option><option>15</option><option>20</option><option selected>30</option><option>50</option><option>80</option><option>120</option></select></label>
@@ -108,9 +113,10 @@
     </section>
 
     <section class="card results-card" aria-labelledby="results-title"><div class="section-head"><div><p class="eyebrow">03</p><h2 id="results-title">Allineamento e differenze</h2></div><span id="alignment-state" class="pill">Da allineare</span></div>
+      <div class="section-read-picker" id="result-read-picker" hidden><label class="field">Lettura visualizzata<select id="result-read-select"></select></label></div>
       <div id="result-empty" class="result-empty">Dopo il controllo del trimming, premi <strong>Allinea alla rCRS</strong>. Il programma cerca entrambe le orientazioni su una reference circolare.</div>
       <div id="result-content" hidden>
-        <div id="alignment-summary" class="alignment-summary"></div><div id="result-warnings" class="result-warnings"></div>
+        <div id="alignment-summary" class="alignment-summary"></div><div id="alignment-diagnostics" class="alignment-diagnostics" hidden></div><div id="result-warnings" class="result-warnings"></div>
         <div class="results-tabs" role="tablist" aria-label="Risultati"><button id="tab-variants" class="tab active" role="tab" aria-selected="true" aria-controls="variants-panel">Differenze <span id="variant-count">0</span></button><button id="tab-alignment" class="tab" role="tab" aria-selected="false" aria-controls="alignment-panel">Allineamento base per base</button></div>
         <div id="variants-panel" role="tabpanel" aria-labelledby="tab-variants"><p class="small muted">Differenze candidate rispetto alla reference. Tocca «Vedi picco» per tornare alla traccia. La qualità è quella della chiamata nel file, non una probabilità di variante.</p><div class="table-scroll"><table id="variants-table"><thead><tr><th>Tipo</th><th>rCRS</th><th>FASTA</th><th>Ref → lettura</th><th>Q</th><th>Valutazione</th><th>Traccia</th></tr></thead><tbody id="variants-body"></tbody></table></div><div id="no-variants" class="no-variants" hidden>Nessuna differenza nel segmento allineato.</div></div>
         <div id="alignment-panel" role="tabpanel" aria-labelledby="tab-alignment" hidden><div class="alignment-nav"><button id="align-prev" class="button">← Precedenti</button><span id="align-range" class="small"></span><button id="align-next" class="button">Successive →</button></div><p class="small muted">Scorri orizzontalmente se necessario. Le celle viola indicano differenze; quelle tratteggiate, qualità bassa. «+» = inserzione nella lettura; «−» = gap.</p><div class="table-scroll alignment-scroll" id="alignment-grid"></div></div>

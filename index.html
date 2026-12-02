@@ -162,6 +162,25 @@ main{padding-inline:clamp(26px,4vw,64px)}
 .compare-track canvas{display:block;width:100%;height:190px;touch-action:pan-y;cursor:grab}
 .compare-track canvas.is-panning{cursor:grabbing}
 #compare-inspector{overflow-wrap:anywhere;margin:8px 0;line-height:1.6}
+
+/* Read selectors and diagnostics, synchronized across the single-read views. */
+.section-read-picker{margin:0 0 12px;max-width:620px}
+.section-read-picker select{width:100%;min-width:0;max-width:100%}
+.compare-picker{padding:12px;border:2px solid var(--edge);border-radius:5px;margin:12px 0;background:var(--subsurface)}
+.compare-picker-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.compare-picker-head h3{margin:0 0 4px;font-size:15px}.compare-picker-head p{margin:0}
+.compare-actions{display:flex;flex-wrap:wrap;gap:8px}
+.comparison-reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px}
+.comparison-reads .compare-read-option{padding:9px;border:1px solid var(--edge);border-radius:4px;background:var(--surface);min-width:0;min-height:44px;cursor:pointer}
+.compare-read-info{display:flex;flex-direction:column;min-width:0;gap:3px;overflow-wrap:anywhere}
+.compare-read-option.unavailable{opacity:.7;cursor:default}
+.compare-read-option:has(input:checked){border-color:var(--green);box-shadow:inset 3px 0 var(--green)}
+#compare-selection-count{margin:6px 0 0;font-weight:700}
+.alignment-diagnostics{margin:12px 0;padding:12px;border:2px solid var(--edge);border-left:6px solid var(--pink);border-radius:4px;background:var(--subsurface)}
+.alignment-diagnostics h3{margin:0 0 10px;font-size:16px}.alignment-diagnostics p{margin:8px 0 0}
+.diagnostic-counts{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;margin:12px 0}
+.check-pass{color:var(--a);font-weight:700}.check-fail{color:var(--danger);font-weight:700}
+.status-checks{margin:6px 0;padding-left:22px}
 </style>
 </head>
 <body>
@@ -236,6 +255,7 @@ main{padding-inline:clamp(26px,4vw,64px)}
 
     <section class="card trace-card" aria-labelledby="trace-title">
       <div class="section-head"><div><p class="eyebrow">02</p><div class="field-heading"><h2 id="trace-title">Cromatogramma e qualità</h2><button type="button" class="help-trigger" id="help-quality" aria-haspopup="dialog" aria-controls="quality-dialog" aria-label="Come si interpretano i punteggi Phred?">?</button></div></div><div class="legend"><span class="base-a">● A</span><span class="base-c">● C</span><span class="base-g">● G</span><span class="base-t">● T</span></div></div>
+      <div class="section-read-picker" id="trace-read-picker" hidden><label class="field">Lettura visualizzata<select id="trace-read-select"></select></label></div>
       <div class="trace-toolbar"><div class="nav-buttons"><button id="prev-trace" class="button square" aria-label="Tratto precedente" disabled>←</button><button id="next-trace" class="button square" aria-label="Tratto successivo" disabled>→</button></div><label class="inline-field">Basi in vista<select id="view-count"><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option><option selected>50</option><option>80</option><option>120</option></select></label><label class="inline-field jump-field">Vai alla posizione<select id="jump-coordinate" aria-label="Sistema di coordinate"><option value="ab1">AB1</option><option value="rcrs">rCRS</option><option value="fasta">FASTA</option></select><input type="number" id="jump-base" value="1" min="1" inputmode="numeric" disabled><button id="jump-button" class="button" disabled>Vai</button></label><span id="trace-range" class="small muted">In attesa di un cromatogramma</span></div>
       <p id="jump-feedback" class="small muted" role="status" aria-live="polite"></p><p class="trace-reference-banner"><strong>Reference rCRS</strong> · Le basi di riferimento compaiono nella riga viola sopra le basi del campione dopo l’allineamento. <strong>*</strong> = differenza candidata; <strong>?</strong> = base ambigua.</p><div class="canvas-wrap"><canvas id="trace-canvas" aria-label="Cromatogramma, basi della reference e del campione, barre di qualità. Tocca un picco per leggere i dettagli."></canvas><div id="trace-empty" class="empty-overlay"><div class="empty-symbol" aria-hidden="true">∿</div><h3>Nessun cromatogramma caricato.</h3><p>Carica un .ab1 e tocca una base per ispezionarla.</p></div></div>
       <p class="trace-gesture-hint">Scorri direttamente sul cromatogramma: due dita sul trackpad, trascinamento con il mouse o swipe orizzontale. Clicca o tocca una base per ispezionarla. Usa due dita per lo zoom sul touchscreen.</p>
@@ -246,9 +266,13 @@ main{padding-inline:clamp(26px,4vw,64px)}
 
     <section id="comparison-card" class="card comparison-card" hidden aria-labelledby="comparison-title">
       <div class="section-head"><div><h2 id="comparison-title">Confronto cromatogrammi</h2><p class="small muted">Confronta letture dello stesso campione o di campioni diversi, nel verso rCRS.</p></div></div>
-      <p id="comparison-empty" class="small muted">Allinea almeno due letture per visualizzarle insieme.</p>
-      <div id="comparison-controls" hidden>
+      <div class="compare-picker">
+        <div class="compare-picker-head"><div><h3>Seleziona le letture da confrontare</h3><p class="small muted">Sono selezionabili solo le letture con allineamento accettato. La selezione è indipendente dalla lettura attiva.</p></div><div class="compare-actions"><button id="compare-all" class="button small-button">Seleziona tutte</button><button id="compare-none" class="button small-button">Deseleziona tutte</button></div></div>
         <div id="comparison-reads" class="comparison-reads"></div>
+        <p id="compare-selection-count" class="small" role="status" aria-live="polite"></p>
+      </div>
+      <p id="comparison-empty" class="small muted">Seleziona almeno due letture con allineamento accettato per confrontarle.</p>
+      <div id="comparison-controls" hidden>
         <div class="trace-toolbar">
           <button id="compare-prev" class="button square" aria-label="Tratto precedente">←</button><button id="compare-next" class="button square" aria-label="Tratto successivo">→</button>
           <label class="inline-field">Basi rCRS in vista<select id="compare-count"><option>5</option><option>10</option><option>15</option><option>20</option><option selected>30</option><option>50</option><option>80</option><option>120</option></select></label>
@@ -264,9 +288,10 @@ main{padding-inline:clamp(26px,4vw,64px)}
     </section>
 
     <section class="card results-card" aria-labelledby="results-title"><div class="section-head"><div><p class="eyebrow">03</p><h2 id="results-title">Allineamento e differenze</h2></div><span id="alignment-state" class="pill">Da allineare</span></div>
+      <div class="section-read-picker" id="result-read-picker" hidden><label class="field">Lettura visualizzata<select id="result-read-select"></select></label></div>
       <div id="result-empty" class="result-empty">Dopo il controllo del trimming, premi <strong>Allinea alla rCRS</strong>. Il programma cerca entrambe le orientazioni su una reference circolare.</div>
       <div id="result-content" hidden>
-        <div id="alignment-summary" class="alignment-summary"></div><div id="result-warnings" class="result-warnings"></div>
+        <div id="alignment-summary" class="alignment-summary"></div><div id="alignment-diagnostics" class="alignment-diagnostics" hidden></div><div id="result-warnings" class="result-warnings"></div>
         <div class="results-tabs" role="tablist" aria-label="Risultati"><button id="tab-variants" class="tab active" role="tab" aria-selected="true" aria-controls="variants-panel">Differenze <span id="variant-count">0</span></button><button id="tab-alignment" class="tab" role="tab" aria-selected="false" aria-controls="alignment-panel">Allineamento base per base</button></div>
         <div id="variants-panel" role="tabpanel" aria-labelledby="tab-variants"><p class="small muted">Differenze candidate rispetto alla reference. Tocca «Vedi picco» per tornare alla traccia. La qualità è quella della chiamata nel file, non una probabilità di variante.</p><div class="table-scroll"><table id="variants-table"><thead><tr><th>Tipo</th><th>rCRS</th><th>FASTA</th><th>Ref → lettura</th><th>Q</th><th>Valutazione</th><th>Traccia</th></tr></thead><tbody id="variants-body"></tbody></table></div><div id="no-variants" class="no-variants" hidden>Nessuna differenza nel segmento allineato.</div></div>
         <div id="alignment-panel" role="tabpanel" aria-labelledby="tab-alignment" hidden><div class="alignment-nav"><button id="align-prev" class="button">← Precedenti</button><span id="align-range" class="small"></span><button id="align-next" class="button">Successive →</button></div><p class="small muted">Scorri orizzontalmente se necessario. Le celle viola indicano differenze; quelle tratteggiate, qualità bassa. «+» = inserzione nella lettura; «−» = gap.</p><div class="table-scroll alignment-scroll" id="alignment-grid"></div></div>
@@ -805,6 +830,39 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
 (function () {
   "use strict";
   const messages = {
+  "Lettura visualizzata": "Displayed read",
+  "Seleziona le letture da confrontare": "Select reads to compare",
+  "Sono selezionabili solo le letture con allineamento accettato. La selezione è indipendente dalla lettura attiva.": "Only reads with accepted alignments can be selected. This selection is independent of the active read.",
+  "Seleziona tutte": "Select all",
+  "Deseleziona tutte": "Deselect all",
+  "Seleziona almeno due letture con allineamento accettato per confrontarle.": "Select at least two reads with accepted alignments to compare them.",
+  "Identità con la reference": "Reference identity",
+  "Lunghezza dopo trimming": "Length after trimming",
+  "Basi della reference allineate": "Aligned reference bases",
+  "Allineamento non accettato: controlli falliti": "Alignment not accepted: failed checks",
+  "richiesto": "required",
+  "Consulta la diagnostica in Allineamento e differenze.": "See the diagnostics in Alignment and differences.",
+  "Diagnostica dell’allineamento non accettato": "Diagnostics for the rejected alignment",
+  "Controllo": "Check",
+  "Osservato": "Observed",
+  "Richiesto": "Required",
+  "Esito": "Result",
+  "Superato": "Passed",
+  "Fallito": "Failed",
+  "Match": "Matches",
+  "Mismatch": "Mismatches",
+  "Basi inserite": "Inserted bases",
+  "Basi eliminate (delezioni)": "Deleted bases",
+  "Colonne ambigue": "Ambiguous columns",
+  "Colonne totali": "Total columns",
+  "Basi a bassa qualità": "Low-quality bases",
+  "Phred medio": "Mean Phred",
+  "Identità = match / colonne totali (incluse sostituzioni, gap e ambiguità). La qualità bassa è un avviso, non una soglia di accettazione.": "Identity = matches / total columns (including mismatches, gaps and ambiguous bases). Low quality is a warning, not an acceptance threshold.",
+  "Identità bassa: controlla picchi, estremità del trimming e orientamento. Verifica che il prodotto sequenziato corrisponda alla regione attesa.": "Low identity: check peaks, trimming boundaries and orientation. Verify that the sequenced product matches the expected region.",
+  "Lettura troppo corta: verifica se è possibile conservare altre basi affidabili modificando il trimming.": "Read too short: check whether more reliable bases can be retained by adjusting the trimming.",
+  "Nessuna base della reference allineata: controlla la specificità della lettura e il trimming.": "No reference bases aligned: check read specificity and trimming.",
+  "Le differenze mostrate sotto sono ipotesi non validate. La lettura non è inclusa nel confronto dei cromatogrammi.": "The differences shown below are unvalidated hypotheses. This read is excluded from chromatogram comparison.",
+
   "Slot di inserzione vuoto": "Empty insertion slot",
   "Confronto cromatogrammi": "Compare chromatograms",
   "Confronta letture dello stesso campione o di campioni diversi, nel verso rCRS.": "Compare reads from the same or different samples in rCRS orientation.",
@@ -1096,6 +1154,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
 
   const grouped = value => String(value).replace(/(?<=\d)\.(?=\d{3}(?:\D|$))/g, ',');
   const patterns = [
+    [/^(\d+) di (\d+) letture idonee selezionate · (\d+) caricate$/, '$1 of $2 eligible reads selected · $3 loaded'],
     [/^Posizione rCRS: (\d+)$/,'rCRS position: $1'],
     [/^Trimming non valido: indica prima e ultima base, incluse, fra 1 e (\d+)\.$/, 'Invalid trimming: enter first and last bases, inclusive, between 1 and $1.'],
     [/^Questa versione richiede la rCRS completa di (.+) posizioni, originale o ruotata\.$/, (_,n)=>`This version requires the complete ${grouped(n)}-position rCRS, original or rotated.`],
@@ -1238,7 +1297,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     $('language-select').value=language;localizeDocument();
     if(state.reference)renderReferenceLabels();if(state.read)renderReadMetadata();
     // Refresh only the display. Never invalidate the analysis or alter the read.
-    renderStats();if(state.read)refreshTrimLabel();if(state.result)renderResults();
+    renderStats();if(state.read)refreshTrimLabel();if(state.result){renderResults();showAlignmentStatus();}refreshReadList();scheduleComparison();
     applyTheme(document.documentElement.dataset.theme==='dark'?'dark':'light');
     savePreference('sangerlab-language',language);
   }
@@ -1273,14 +1332,26 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     $('trace-empty').hidden=true;$('sample-group').value=entry.group;lastViewCount=Number($('view-count').value);
     if(state.result)renderResults();
     refreshTrimLabel();renderStats();toggleControls();drawTrace();renderInspector();
-    status(state.read.warnings.length?state.read.warnings.join(' '):'Lettura selezionata.',state.read.qualities?'':'error');text('jump-feedback','');refreshReadList();
+    if(state.result)showAlignmentStatus();else status(state.read.warnings.length?state.read.warnings.join(' '):'Lettura selezionata.',state.read.qualities?'':'error');text('jump-feedback','');refreshReadList();
   }
-  function refreshReadList(){
-    const select=$('read-select');select.replaceChildren();
-    sessions.forEach((entry,i)=>{const option=element('option');setText(option,`${i+1}. ${entry.read.fileName}`,false);option.value=String(i);select.append(option);});
-    if(activeSession)select.value=String(sessions.indexOf(activeSession));
+  const readSelectors=['read-select','trace-read-select','result-read-select'];
+  function readStatus(entry){
+    const result=entry===activeSession?state.result:entry.result;
+    return result?(result.summary.accepted?'Allineato · da revisionare':'Non accettato'):'Da allineare';
+  }
+  function readLabel(entry){
+    return `${sessions.indexOf(entry)+1}. ${entry.read.fileName}${entry.group?' · '+entry.group:''}`;
+  }
+  function refreshReadList(updateGroup=true){
+    for(const id of readSelectors){
+      const select=$(id);select.replaceChildren();
+      sessions.forEach((entry,i)=>{const option=element('option');setText(option,`${readLabel(entry)} · ${t(readStatus(entry))}`,false);option.value=String(i);select.append(option);});
+      if(activeSession)select.value=String(sessions.indexOf(activeSession));
+    }
     $('read-workspace').hidden=!sessions.length;
-    $('sample-group').value=activeSession?.group||'';
+    $('trace-read-picker').hidden=!sessions.length;
+    $('result-read-picker').hidden=!sessions.length;
+    if(updateGroup)$('sample-group').value=activeSession?.group||'';
   }
   const number = n => n === null || n === undefined ? '—' : Number(n).toLocaleString(locale());
   const text = (id,value) => { setText($(id),value,!literalIds.has(id)); };
@@ -1303,7 +1374,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     let valid=false;try {region();valid=true;} catch {}
     $('analyze').disabled=!ready||!state.read.qualities||!valid||locked;
     $('orientation').disabled=locked;$('cutoff').disabled=locked;
-    for(const id of ['read-select','sample-group','ab1-file','fasta-file','restore-reference'])$(id).disabled=locked;
+    for(const id of [...readSelectors,'sample-group','ab1-file','fasta-file','restore-reference'])$(id).disabled=locked;
+    refreshReadList();
     $('jump-coordinate').disabled=!ready||locked;
     for(const option of $('jump-coordinate').options)if(option.value!=='ab1')option.disabled=!state.result?.summary.accepted;
     if(!state.result?.summary.accepted)$('jump-coordinate').value='ab1';
@@ -1526,26 +1598,40 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   function refreshComparison(){
     const panel=$('comparison-card'),controls=$('comparison-controls');
     panel.hidden=sessions.length<2;
+    if(panel.hidden)return;
     const available=sessions.filter(e=>compareResult(e)?.summary.accepted);
-    $('comparison-empty').hidden=available.length>=2;controls.hidden=available.length<2;
-    if(panel.hidden||controls.hidden){compareState.signature='';compareState.rows=[];$('compare-tracks').replaceChildren();compareState.center=null;compareState.selected=null;return;}
     for(const entry of available)if(!compareState.chosen.has(entry))compareState.chosen.set(entry,true);
-    const signature=JSON.stringify([language,...available.map(e=>[sessions.indexOf(e),e.group,compareResult(e).orientation,compareState.chosen.get(e)])]);
+    const selected=available.filter(e=>compareState.chosen.get(e));
+    $('comparison-empty').hidden=selected.length>=2;controls.hidden=selected.length<2;
+    $('compare-all').disabled=!available.length||selected.length===available.length;
+    $('compare-none').disabled=!selected.length;
+    text('compare-selection-count',`${selected.length} di ${available.length} letture idonee selezionate · ${sessions.length} caricate`);
+    const signature=JSON.stringify([language,...sessions.map(e=>[sessions.indexOf(e),e.group,readStatus(e),compareResult(e)?.orientation,compareState.chosen.get(e)])]);
     if(signature!==compareState.signature){
       compareState.signature=signature;const labels=$('comparison-reads'),tracks=$('compare-tracks');labels.replaceChildren();tracks.replaceChildren();compareState.rows=[];
-      for(const entry of available){
-        const label=element('label'),check=document.createElement('input');check.type='checkbox';check.checked=compareState.chosen.get(entry);check.addEventListener('change',()=>{compareState.chosen.set(entry,check.checked);refreshComparison();});
-        const name=element('span');setText(name,entry.read.fileName+(entry.group?' · '+entry.group:''),false);label.append(check,name);labels.append(label);
+      for(const entry of sessions){
+        const result=compareResult(entry),eligible=Boolean(result?.summary.accepted);
+        const label=element('label',undefined,'compare-read-option'+(eligible?'':' unavailable')),check=document.createElement('input');check.type='checkbox';check.checked=eligible&&Boolean(compareState.chosen.get(entry));check.disabled=!eligible;
+        check.addEventListener('change',()=>{compareState.chosen.set(entry,check.checked);refreshComparison();});
+        const info=element('span',undefined,'compare-read-info'),name=element('strong');setText(name,readLabel(entry),false);
+        const meta=element('span',undefined,'small muted');setText(meta,t(readStatus(entry))+(result?' · '+t(result.orientation)+' · '+(100*result.summary.identity).toLocaleString(locale(),{maximumFractionDigits:2})+'%':''),false);
+        if(result&&!eligible){const reason=element('span',undefined,'small check-fail');setText(reason,alignmentChecks(result).filter(c=>!c.passed).map(c=>t(c.label)+': '+c.value+' / '+c.expected).join(' · '),false);info.append(name,meta,reason);}else info.append(name,meta);
+        label.append(check,info);labels.append(label);
         if(!check.checked)continue;
         const row=element('div',undefined,'compare-track'),title=element('h3'),canvas=document.createElement('canvas');
-        setText(title,entry.read.fileName+(entry.group?' · '+entry.group:'')+' · '+t(compareResult(entry).orientation),false);
+        setText(title,readLabel(entry)+' · '+t(result.orientation),false);
         canvas.setAttribute('aria-label',t('Cromatogramma comparativo')+' '+entry.read.fileName);row.append(title,canvas);tracks.append(row);
         const item={entry,canvas};compareState.rows.push(item);bindCompareGesture(item);
       }
     }
-    if(compareState.center===null){compareState.center=state.mapping.get(state.selected)?.rcrsPos??compareResult(available[0]).summary.rcrsStart??bundled.origin;}
+    if(selected.length<2){$('compare-inspector').replaceChildren();text('compare-feedback','');return;}
+    if(compareState.center===null){compareState.center=state.result?.summary.accepted?state.mapping.get(state.selected)?.rcrsPos:null;compareState.center??=compareResult(selected[0]).summary.rcrsStart??bundled.origin;}
     $('compare-position').value=compareState.center;
     drawComparison();
+  }
+  function chooseAllComparison(value){
+    for(const entry of sessions)if(compareResult(entry)?.summary.accepted)compareState.chosen.set(entry,value);
+    refreshComparison();
   }
   function compareCenter(pos){
     compareState.center=Compare.wrap(Math.round(pos),N);compareState.selected=null;$('compare-position').value=compareState.center;drawComparison();
@@ -1607,6 +1693,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{if(drag?.id===e.pointerId){drag=null;canvas.classList.remove('is-panning');}});
   }
   function initComparison(){
+    $('compare-all').addEventListener('click',()=>chooseAllComparison(true));
+    $('compare-none').addEventListener('click',()=>chooseAllComparison(false));
     const go=()=>{const p=Number($('compare-position').value);if(!Number.isInteger(p)||p<1||p>N){text('compare-feedback','Posizione non valida.');return;}compareCenter(p);};
     $('compare-go').addEventListener('click',go);$('compare-position').addEventListener('keydown',e=>{if(e.key==='Enter')go();});
     $('compare-prev').addEventListener('click',()=>compareCenter(compareState.center-Math.max(1,Math.floor(Number($('compare-count').value)*.7))));
@@ -1644,16 +1732,57 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     try {
       const worker=new Worker(url);URL.revokeObjectURL(url);state.worker=worker;
       const finish=()=>{worker.terminate();if(state.worker===worker)state.worker=null;state.busy=false;toggleControls();text('analyze','Allinea alla rCRS →');};
-      worker.onmessage=event=>{if(token!==state.run)return;finish();if(event.data.error){status(event.data.error,'error');return;}state.elapsed=performance.now()-started;state.result=event.data.result;state.analysisTrim={...r,method:state.trimMethod,cutoff:state.trimMethod==='Mott'?state.trimCutoff:null};state.mapping=new Map(state.result.columns.filter(c=>c.readIndex0!==null).map(c=>[c.readIndex0,c]));state.alignmentPage=0;renderResults();renderStats();if(state.result.summary.accepted){const first=state.result.columns.find(c=>c.readIndex0!==null);const size=Number($('view-count').value);state.viewStart=state.result.orientation==='reverse'?Math.max(r.start,first.readIndex0-size+1):first.readIndex0;state.selected=first.readIndex0;syncJumpInput();}toggleControls();drawTrace();renderInspector();const count=state.result.variants.length;status(state.result.summary.accepted?`Allineamento completato: ${count} differenze candidate. Controlla qualità e picchi prima di interpretarle.`:'Allineamento non accettato dalle soglie di controllo. Esamina gli avvisi e il trimming.',state.result.summary.accepted?'':'error');};
+      worker.onmessage=event=>{if(token!==state.run)return;finish();if(event.data.error){status(event.data.error,'error');return;}state.elapsed=performance.now()-started;state.result=event.data.result;state.analysisTrim={...r,method:state.trimMethod,cutoff:state.trimMethod==='Mott'?state.trimCutoff:null};state.mapping=new Map(state.result.columns.filter(c=>c.readIndex0!==null).map(c=>[c.readIndex0,c]));state.alignmentPage=0;renderResults();renderStats();if(state.result.summary.accepted){const first=state.result.columns.find(c=>c.readIndex0!==null);const size=Number($('view-count').value);state.viewStart=state.result.orientation==='reverse'?Math.max(r.start,first.readIndex0-size+1):first.readIndex0;state.selected=first.readIndex0;syncJumpInput();}toggleControls();drawTrace();renderInspector();showAlignmentStatus();};
       worker.onerror=()=>{if(token!==state.run)return;finish();status('Il browser non ha completato il calcolo. Prova a ricaricare il file o apri il tool da un sito HTTPS.','error');};
       worker.postMessage(payload);
     } catch(error){URL.revokeObjectURL(url);state.busy=false;toggleControls();text('analyze','Allinea alla rCRS →');status('Impossibile avviare il calcolo nel browser: '+error.message,'error');}
+  }
+  function alignmentChecks(result){
+    const s=result.summary,p=result.parameters;
+    const pct=v=>(100*v).toLocaleString(locale(),{maximumFractionDigits:6})+'%';
+    return [
+      {label:'Identità con la reference',value:pct(s.identity),expected:'≥ '+pct(p.minIdentity),passed:s.identity>=p.minIdentity},
+      {label:'Lunghezza dopo trimming',value:number(s.readLength),expected:'≥ '+number(p.minReadLength),passed:s.readLength>=p.minReadLength},
+      {label:'Basi della reference allineate',value:number(s.referenceSpan),expected:'≥ 1',passed:s.referenceSpan>0}
+    ];
+  }
+  function showAlignmentStatus(){
+    const r=state.result;if(!r)return;
+    if(r.summary.accepted){status(`Allineamento completato: ${r.variants.length} differenze candidate. Controlla qualità e picchi prima di interpretarle.`);return;}
+    const failed=alignmentChecks(r).filter(c=>!c.passed);
+    const box=$('status');box.replaceChildren();box.className='status error';
+    box.append(element('strong','Allineamento non accettato: controlli falliti'));
+    const list=element('ul',undefined,'status-checks');
+    for(const c of failed){const li=element('li',c.label);li.append(document.createTextNode(': '+c.value+' ('),element('span','richiesto'),document.createTextNode(' '+c.expected+')'));list.append(li);}
+    box.append(list,element('span','Consulta la diagnostica in Allineamento e differenze.'));
+  }
+  function renderDiagnostics(result){
+    const box=$('alignment-diagnostics'),s=result.summary,p=result.parameters;
+    box.replaceChildren();box.hidden=s.accepted;
+    if(s.accepted)return;
+    box.append(element('h3','Diagnostica dell’allineamento non accettato'));
+    const table=element('table'),head=element('tr');
+    for(const label of ['Controllo','Osservato','Richiesto','Esito'])head.append(element('th',label));table.append(head);
+    for(const c of alignmentChecks(result)){
+      const row=element('tr');row.append(element('td',c.label),element('td',c.value),element('td',c.expected),element('td',c.passed?'Superato':'Fallito',c.passed?'check-pass':'check-fail'));table.append(row);
+    }
+    const wrap=element('div',undefined,'table-scroll');wrap.append(table);box.append(wrap);
+    const counts=element('div',undefined,'diagnostic-counts');
+    for(const [label,value] of [['Match',s.matches],['Mismatch',s.mismatches],['Basi inserite',s.inserted],['Basi eliminate (delezioni)',s.deleted],['Colonne ambigue',s.ambiguous],['Colonne totali',s.alignmentColumns],['Basi a bassa qualità',s.lowQuality],['Phred medio',Math.round(s.meanQuality*100)/100]]){
+      const item=element('span',label);item.append(document.createTextNode(': '),element('strong',number(value)));counts.append(item);
+    }
+    box.append(counts,element('p','Identità = match / colonne totali (incluse sostituzioni, gap e ambiguità). La qualità bassa è un avviso, non una soglia di accettazione.','small muted'));
+    if(s.identity<p.minIdentity)box.append(element('p','Identità bassa: controlla picchi, estremità del trimming e orientamento. Verifica che il prodotto sequenziato corrisponda alla regione attesa.','small'));
+    if(s.readLength<p.minReadLength)box.append(element('p','Lettura troppo corta: verifica se è possibile conservare altre basi affidabili modificando il trimming.','small'));
+    if(!s.referenceSpan)box.append(element('p','Nessuna base della reference allineata: controlla la specificità della lettura e il trimming.','small'));
+    box.append(element('p','Le differenze mostrate sotto sono ipotesi non validate. La lettura non è inclusa nel confronto dei cromatogrammi.','small check-fail'));
   }
   function renderResults() {
     const result=state.result,s=result.summary;$('result-empty').hidden=true;$('result-content').hidden=false;
     text('alignment-state',s.accepted?'Allineato · da revisionare':'Non accettato');$('alignment-state').className='pill '+(s.accepted?'ok':'warn');
     const summary=$('alignment-summary');summary.replaceChildren();
     for(const [label,value] of [['Orientamento',result.orientation==='forward'?'forward':'reverse complement'],['Identità',(100*s.identity).toLocaleString(locale(),{maximumFractionDigits:2})+'%'],['Basi della lettura',number(s.readLength)],['Score',String(result.score)],['Passaggio origine',s.wrapsRcrs?'16.569 → 1':'no']]){const span=element('span',label+': ');span.append(element('strong',value));summary.append(span);}
+    renderDiagnostics(result);
     const warnings=$('result-warnings');warnings.replaceChildren();for(const warning of result.warnings)warnings.append(element('p',warning));
     if(result.variants.some(v=>v.quality!==null&&v.quality>=20&&v.quality<30))warnings.append(element('p','Alcune differenze hanno Q fra 20 e 29. Meritano una revisione particolarmente attenta dei picchi.'));
     text('variant-count',result.variants.length);renderVariants();renderAlignment();
@@ -1702,7 +1831,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   const cell=value=>String(value??'').replace(/[\t\r\n]/g,' ');
   const tsv=rows=>rows.map(row=>row.map(cell).join('\t')).join('\n')+'\n';
   function report() {
-    return {tool:'SangerLab',version:'1.1.1',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
+    return {tool:'SangerLab',version:'1.1.2',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
   }
   function exportResults(kind) {
     if(!state.result)return;const name=cleanName(state.read.fileName),r=state.result,s=r.summary,trim=state.analysisTrim;
@@ -1722,8 +1851,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     if(kind==='report')download(name+'_report.json',JSON.stringify(report(),null,2)+'\n','application/json');
   }
   $('ab1-file').addEventListener('change',event=>{const files=Array.from(event.target.files);event.target.value='';loadReads(files);});
-  $('read-select').addEventListener('change',event=>{if(!loading&&!state.busy&&!referenceLoading)restoreSession(sessions[Number(event.target.value)]);});
-  $('sample-group').addEventListener('input',event=>{if(activeSession){activeSession.group=event.target.value.trim();renderPairReview();}});
+  for(const id of readSelectors)$(id).addEventListener('change',event=>{if(!loading&&!state.busy&&!referenceLoading)restoreSession(sessions[Number(event.target.value)]);});
+  $('sample-group').addEventListener('input',event=>{if(activeSession){activeSession.group=event.target.value.trim();refreshReadList(false);renderPairReview();}});
   $('fasta-file').addEventListener('change',async event=>{const file=event.target.files[0];if(!file||loading||state.busy||referenceLoading)return;referenceLoading=true;toggleControls();try{if(file.size>1000000)throw new Error('FASTA troppo grande per questa versione mtDNA.');setReference(Core.parseFasta(await file.text()));status('Reference verificata base per base. Prima posizione FASTA = rCRS '+state.origin+'. Ricalcola l’allineamento.');}catch(error){status(error.message,'error');}finally{referenceLoading=false;toggleControls();event.target.value='';}});
   $('restore-reference').addEventListener('click',()=>{setReference({name:bundled.name,sequence:bundled.sequence});status('Reference rCRS_15990 ripristinata.');});
   for(const [triggerId,dialogId] of [['help-trim','trim-dialog'],['help-quality','quality-dialog']]){

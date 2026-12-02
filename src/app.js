@@ -51,7 +51,7 @@
     $('language-select').value=language;localizeDocument();
     if(state.reference)renderReferenceLabels();if(state.read)renderReadMetadata();
     // Refresh only the display. Never invalidate the analysis or alter the read.
-    renderStats();if(state.read)refreshTrimLabel();if(state.result)renderResults();
+    renderStats();if(state.read)refreshTrimLabel();if(state.result){renderResults();showAlignmentStatus();}refreshReadList();scheduleComparison();
     applyTheme(document.documentElement.dataset.theme==='dark'?'dark':'light');
     savePreference('sangerlab-language',language);
   }
@@ -86,14 +86,26 @@
     $('trace-empty').hidden=true;$('sample-group').value=entry.group;lastViewCount=Number($('view-count').value);
     if(state.result)renderResults();
     refreshTrimLabel();renderStats();toggleControls();drawTrace();renderInspector();
-    status(state.read.warnings.length?state.read.warnings.join(' '):'Lettura selezionata.',state.read.qualities?'':'error');text('jump-feedback','');refreshReadList();
+    if(state.result)showAlignmentStatus();else status(state.read.warnings.length?state.read.warnings.join(' '):'Lettura selezionata.',state.read.qualities?'':'error');text('jump-feedback','');refreshReadList();
   }
-  function refreshReadList(){
-    const select=$('read-select');select.replaceChildren();
-    sessions.forEach((entry,i)=>{const option=element('option');setText(option,`${i+1}. ${entry.read.fileName}`,false);option.value=String(i);select.append(option);});
-    if(activeSession)select.value=String(sessions.indexOf(activeSession));
+  const readSelectors=['read-select','trace-read-select','result-read-select'];
+  function readStatus(entry){
+    const result=entry===activeSession?state.result:entry.result;
+    return result?(result.summary.accepted?'Allineato · da revisionare':'Non accettato'):'Da allineare';
+  }
+  function readLabel(entry){
+    return `${sessions.indexOf(entry)+1}. ${entry.read.fileName}${entry.group?' · '+entry.group:''}`;
+  }
+  function refreshReadList(updateGroup=true){
+    for(const id of readSelectors){
+      const select=$(id);select.replaceChildren();
+      sessions.forEach((entry,i)=>{const option=element('option');setText(option,`${readLabel(entry)} · ${t(readStatus(entry))}`,false);option.value=String(i);select.append(option);});
+      if(activeSession)select.value=String(sessions.indexOf(activeSession));
+    }
     $('read-workspace').hidden=!sessions.length;
-    $('sample-group').value=activeSession?.group||'';
+    $('trace-read-picker').hidden=!sessions.length;
+    $('result-read-picker').hidden=!sessions.length;
+    if(updateGroup)$('sample-group').value=activeSession?.group||'';
   }
   const number = n => n === null || n === undefined ? '—' : Number(n).toLocaleString(locale());
   const text = (id,value) => { setText($(id),value,!literalIds.has(id)); };
@@ -116,7 +128,8 @@
     let valid=false;try {region();valid=true;} catch {}
     $('analyze').disabled=!ready||!state.read.qualities||!valid||locked;
     $('orientation').disabled=locked;$('cutoff').disabled=locked;
-    for(const id of ['read-select','sample-group','ab1-file','fasta-file','restore-reference'])$(id).disabled=locked;
+    for(const id of [...readSelectors,'sample-group','ab1-file','fasta-file','restore-reference'])$(id).disabled=locked;
+    refreshReadList();
     $('jump-coordinate').disabled=!ready||locked;
     for(const option of $('jump-coordinate').options)if(option.value!=='ab1')option.disabled=!state.result?.summary.accepted;
     if(!state.result?.summary.accepted)$('jump-coordinate').value='ab1';
@@ -339,26 +352,40 @@
   function refreshComparison(){
     const panel=$('comparison-card'),controls=$('comparison-controls');
     panel.hidden=sessions.length<2;
+    if(panel.hidden)return;
     const available=sessions.filter(e=>compareResult(e)?.summary.accepted);
-    $('comparison-empty').hidden=available.length>=2;controls.hidden=available.length<2;
-    if(panel.hidden||controls.hidden){compareState.signature='';compareState.rows=[];$('compare-tracks').replaceChildren();compareState.center=null;compareState.selected=null;return;}
     for(const entry of available)if(!compareState.chosen.has(entry))compareState.chosen.set(entry,true);
-    const signature=JSON.stringify([language,...available.map(e=>[sessions.indexOf(e),e.group,compareResult(e).orientation,compareState.chosen.get(e)])]);
+    const selected=available.filter(e=>compareState.chosen.get(e));
+    $('comparison-empty').hidden=selected.length>=2;controls.hidden=selected.length<2;
+    $('compare-all').disabled=!available.length||selected.length===available.length;
+    $('compare-none').disabled=!selected.length;
+    text('compare-selection-count',`${selected.length} di ${available.length} letture idonee selezionate · ${sessions.length} caricate`);
+    const signature=JSON.stringify([language,...sessions.map(e=>[sessions.indexOf(e),e.group,readStatus(e),compareResult(e)?.orientation,compareState.chosen.get(e)])]);
     if(signature!==compareState.signature){
       compareState.signature=signature;const labels=$('comparison-reads'),tracks=$('compare-tracks');labels.replaceChildren();tracks.replaceChildren();compareState.rows=[];
-      for(const entry of available){
-        const label=element('label'),check=document.createElement('input');check.type='checkbox';check.checked=compareState.chosen.get(entry);check.addEventListener('change',()=>{compareState.chosen.set(entry,check.checked);refreshComparison();});
-        const name=element('span');setText(name,entry.read.fileName+(entry.group?' · '+entry.group:''),false);label.append(check,name);labels.append(label);
+      for(const entry of sessions){
+        const result=compareResult(entry),eligible=Boolean(result?.summary.accepted);
+        const label=element('label',undefined,'compare-read-option'+(eligible?'':' unavailable')),check=document.createElement('input');check.type='checkbox';check.checked=eligible&&Boolean(compareState.chosen.get(entry));check.disabled=!eligible;
+        check.addEventListener('change',()=>{compareState.chosen.set(entry,check.checked);refreshComparison();});
+        const info=element('span',undefined,'compare-read-info'),name=element('strong');setText(name,readLabel(entry),false);
+        const meta=element('span',undefined,'small muted');setText(meta,t(readStatus(entry))+(result?' · '+t(result.orientation)+' · '+(100*result.summary.identity).toLocaleString(locale(),{maximumFractionDigits:2})+'%':''),false);
+        if(result&&!eligible){const reason=element('span',undefined,'small check-fail');setText(reason,alignmentChecks(result).filter(c=>!c.passed).map(c=>t(c.label)+': '+c.value+' / '+c.expected).join(' · '),false);info.append(name,meta,reason);}else info.append(name,meta);
+        label.append(check,info);labels.append(label);
         if(!check.checked)continue;
         const row=element('div',undefined,'compare-track'),title=element('h3'),canvas=document.createElement('canvas');
-        setText(title,entry.read.fileName+(entry.group?' · '+entry.group:'')+' · '+t(compareResult(entry).orientation),false);
+        setText(title,readLabel(entry)+' · '+t(result.orientation),false);
         canvas.setAttribute('aria-label',t('Cromatogramma comparativo')+' '+entry.read.fileName);row.append(title,canvas);tracks.append(row);
         const item={entry,canvas};compareState.rows.push(item);bindCompareGesture(item);
       }
     }
-    if(compareState.center===null){compareState.center=state.mapping.get(state.selected)?.rcrsPos??compareResult(available[0]).summary.rcrsStart??bundled.origin;}
+    if(selected.length<2){$('compare-inspector').replaceChildren();text('compare-feedback','');return;}
+    if(compareState.center===null){compareState.center=state.result?.summary.accepted?state.mapping.get(state.selected)?.rcrsPos:null;compareState.center??=compareResult(selected[0]).summary.rcrsStart??bundled.origin;}
     $('compare-position').value=compareState.center;
     drawComparison();
+  }
+  function chooseAllComparison(value){
+    for(const entry of sessions)if(compareResult(entry)?.summary.accepted)compareState.chosen.set(entry,value);
+    refreshComparison();
   }
   function compareCenter(pos){
     compareState.center=Compare.wrap(Math.round(pos),N);compareState.selected=null;$('compare-position').value=compareState.center;drawComparison();
@@ -420,6 +447,8 @@
     for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{if(drag?.id===e.pointerId){drag=null;canvas.classList.remove('is-panning');}});
   }
   function initComparison(){
+    $('compare-all').addEventListener('click',()=>chooseAllComparison(true));
+    $('compare-none').addEventListener('click',()=>chooseAllComparison(false));
     const go=()=>{const p=Number($('compare-position').value);if(!Number.isInteger(p)||p<1||p>N){text('compare-feedback','Posizione non valida.');return;}compareCenter(p);};
     $('compare-go').addEventListener('click',go);$('compare-position').addEventListener('keydown',e=>{if(e.key==='Enter')go();});
     $('compare-prev').addEventListener('click',()=>compareCenter(compareState.center-Math.max(1,Math.floor(Number($('compare-count').value)*.7))));
@@ -457,16 +486,57 @@
     try {
       const worker=new Worker(url);URL.revokeObjectURL(url);state.worker=worker;
       const finish=()=>{worker.terminate();if(state.worker===worker)state.worker=null;state.busy=false;toggleControls();text('analyze','Allinea alla rCRS →');};
-      worker.onmessage=event=>{if(token!==state.run)return;finish();if(event.data.error){status(event.data.error,'error');return;}state.elapsed=performance.now()-started;state.result=event.data.result;state.analysisTrim={...r,method:state.trimMethod,cutoff:state.trimMethod==='Mott'?state.trimCutoff:null};state.mapping=new Map(state.result.columns.filter(c=>c.readIndex0!==null).map(c=>[c.readIndex0,c]));state.alignmentPage=0;renderResults();renderStats();if(state.result.summary.accepted){const first=state.result.columns.find(c=>c.readIndex0!==null);const size=Number($('view-count').value);state.viewStart=state.result.orientation==='reverse'?Math.max(r.start,first.readIndex0-size+1):first.readIndex0;state.selected=first.readIndex0;syncJumpInput();}toggleControls();drawTrace();renderInspector();const count=state.result.variants.length;status(state.result.summary.accepted?`Allineamento completato: ${count} differenze candidate. Controlla qualità e picchi prima di interpretarle.`:'Allineamento non accettato dalle soglie di controllo. Esamina gli avvisi e il trimming.',state.result.summary.accepted?'':'error');};
+      worker.onmessage=event=>{if(token!==state.run)return;finish();if(event.data.error){status(event.data.error,'error');return;}state.elapsed=performance.now()-started;state.result=event.data.result;state.analysisTrim={...r,method:state.trimMethod,cutoff:state.trimMethod==='Mott'?state.trimCutoff:null};state.mapping=new Map(state.result.columns.filter(c=>c.readIndex0!==null).map(c=>[c.readIndex0,c]));state.alignmentPage=0;renderResults();renderStats();if(state.result.summary.accepted){const first=state.result.columns.find(c=>c.readIndex0!==null);const size=Number($('view-count').value);state.viewStart=state.result.orientation==='reverse'?Math.max(r.start,first.readIndex0-size+1):first.readIndex0;state.selected=first.readIndex0;syncJumpInput();}toggleControls();drawTrace();renderInspector();showAlignmentStatus();};
       worker.onerror=()=>{if(token!==state.run)return;finish();status('Il browser non ha completato il calcolo. Prova a ricaricare il file o apri il tool da un sito HTTPS.','error');};
       worker.postMessage(payload);
     } catch(error){URL.revokeObjectURL(url);state.busy=false;toggleControls();text('analyze','Allinea alla rCRS →');status('Impossibile avviare il calcolo nel browser: '+error.message,'error');}
+  }
+  function alignmentChecks(result){
+    const s=result.summary,p=result.parameters;
+    const pct=v=>(100*v).toLocaleString(locale(),{maximumFractionDigits:6})+'%';
+    return [
+      {label:'Identità con la reference',value:pct(s.identity),expected:'≥ '+pct(p.minIdentity),passed:s.identity>=p.minIdentity},
+      {label:'Lunghezza dopo trimming',value:number(s.readLength),expected:'≥ '+number(p.minReadLength),passed:s.readLength>=p.minReadLength},
+      {label:'Basi della reference allineate',value:number(s.referenceSpan),expected:'≥ 1',passed:s.referenceSpan>0}
+    ];
+  }
+  function showAlignmentStatus(){
+    const r=state.result;if(!r)return;
+    if(r.summary.accepted){status(`Allineamento completato: ${r.variants.length} differenze candidate. Controlla qualità e picchi prima di interpretarle.`);return;}
+    const failed=alignmentChecks(r).filter(c=>!c.passed);
+    const box=$('status');box.replaceChildren();box.className='status error';
+    box.append(element('strong','Allineamento non accettato: controlli falliti'));
+    const list=element('ul',undefined,'status-checks');
+    for(const c of failed){const li=element('li',c.label);li.append(document.createTextNode(': '+c.value+' ('),element('span','richiesto'),document.createTextNode(' '+c.expected+')'));list.append(li);}
+    box.append(list,element('span','Consulta la diagnostica in Allineamento e differenze.'));
+  }
+  function renderDiagnostics(result){
+    const box=$('alignment-diagnostics'),s=result.summary,p=result.parameters;
+    box.replaceChildren();box.hidden=s.accepted;
+    if(s.accepted)return;
+    box.append(element('h3','Diagnostica dell’allineamento non accettato'));
+    const table=element('table'),head=element('tr');
+    for(const label of ['Controllo','Osservato','Richiesto','Esito'])head.append(element('th',label));table.append(head);
+    for(const c of alignmentChecks(result)){
+      const row=element('tr');row.append(element('td',c.label),element('td',c.value),element('td',c.expected),element('td',c.passed?'Superato':'Fallito',c.passed?'check-pass':'check-fail'));table.append(row);
+    }
+    const wrap=element('div',undefined,'table-scroll');wrap.append(table);box.append(wrap);
+    const counts=element('div',undefined,'diagnostic-counts');
+    for(const [label,value] of [['Match',s.matches],['Mismatch',s.mismatches],['Basi inserite',s.inserted],['Basi eliminate (delezioni)',s.deleted],['Colonne ambigue',s.ambiguous],['Colonne totali',s.alignmentColumns],['Basi a bassa qualità',s.lowQuality],['Phred medio',Math.round(s.meanQuality*100)/100]]){
+      const item=element('span',label);item.append(document.createTextNode(': '),element('strong',number(value)));counts.append(item);
+    }
+    box.append(counts,element('p','Identità = match / colonne totali (incluse sostituzioni, gap e ambiguità). La qualità bassa è un avviso, non una soglia di accettazione.','small muted'));
+    if(s.identity<p.minIdentity)box.append(element('p','Identità bassa: controlla picchi, estremità del trimming e orientamento. Verifica che il prodotto sequenziato corrisponda alla regione attesa.','small'));
+    if(s.readLength<p.minReadLength)box.append(element('p','Lettura troppo corta: verifica se è possibile conservare altre basi affidabili modificando il trimming.','small'));
+    if(!s.referenceSpan)box.append(element('p','Nessuna base della reference allineata: controlla la specificità della lettura e il trimming.','small'));
+    box.append(element('p','Le differenze mostrate sotto sono ipotesi non validate. La lettura non è inclusa nel confronto dei cromatogrammi.','small check-fail'));
   }
   function renderResults() {
     const result=state.result,s=result.summary;$('result-empty').hidden=true;$('result-content').hidden=false;
     text('alignment-state',s.accepted?'Allineato · da revisionare':'Non accettato');$('alignment-state').className='pill '+(s.accepted?'ok':'warn');
     const summary=$('alignment-summary');summary.replaceChildren();
     for(const [label,value] of [['Orientamento',result.orientation==='forward'?'forward':'reverse complement'],['Identità',(100*s.identity).toLocaleString(locale(),{maximumFractionDigits:2})+'%'],['Basi della lettura',number(s.readLength)],['Score',String(result.score)],['Passaggio origine',s.wrapsRcrs?'16.569 → 1':'no']]){const span=element('span',label+': ');span.append(element('strong',value));summary.append(span);}
+    renderDiagnostics(result);
     const warnings=$('result-warnings');warnings.replaceChildren();for(const warning of result.warnings)warnings.append(element('p',warning));
     if(result.variants.some(v=>v.quality!==null&&v.quality>=20&&v.quality<30))warnings.append(element('p','Alcune differenze hanno Q fra 20 e 29. Meritano una revisione particolarmente attenta dei picchi.'));
     text('variant-count',result.variants.length);renderVariants();renderAlignment();
@@ -515,7 +585,7 @@
   const cell=value=>String(value??'').replace(/[\t\r\n]/g,' ');
   const tsv=rows=>rows.map(row=>row.map(cell).join('\t')).join('\n')+'\n';
   function report() {
-    return {tool:'SangerLab',version:'1.1.1',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
+    return {tool:'SangerLab',version:'1.1.2',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
   }
   function exportResults(kind) {
     if(!state.result)return;const name=cleanName(state.read.fileName),r=state.result,s=r.summary,trim=state.analysisTrim;
@@ -535,8 +605,8 @@
     if(kind==='report')download(name+'_report.json',JSON.stringify(report(),null,2)+'\n','application/json');
   }
   $('ab1-file').addEventListener('change',event=>{const files=Array.from(event.target.files);event.target.value='';loadReads(files);});
-  $('read-select').addEventListener('change',event=>{if(!loading&&!state.busy&&!referenceLoading)restoreSession(sessions[Number(event.target.value)]);});
-  $('sample-group').addEventListener('input',event=>{if(activeSession){activeSession.group=event.target.value.trim();renderPairReview();}});
+  for(const id of readSelectors)$(id).addEventListener('change',event=>{if(!loading&&!state.busy&&!referenceLoading)restoreSession(sessions[Number(event.target.value)]);});
+  $('sample-group').addEventListener('input',event=>{if(activeSession){activeSession.group=event.target.value.trim();refreshReadList(false);renderPairReview();}});
   $('fasta-file').addEventListener('change',async event=>{const file=event.target.files[0];if(!file||loading||state.busy||referenceLoading)return;referenceLoading=true;toggleControls();try{if(file.size>1000000)throw new Error('FASTA troppo grande per questa versione mtDNA.');setReference(Core.parseFasta(await file.text()));status('Reference verificata base per base. Prima posizione FASTA = rCRS '+state.origin+'. Ricalcola l’allineamento.');}catch(error){status(error.message,'error');}finally{referenceLoading=false;toggleControls();event.target.value='';}});
   $('restore-reference').addEventListener('click',()=>{setReference({name:bundled.name,sequence:bundled.sequence});status('Reference rCRS_15990 ripristinata.');});
   for(const [triggerId,dialogId] of [['help-trim','trim-dialog'],['help-quality','quality-dialog']]){
