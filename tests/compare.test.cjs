@@ -19,3 +19,11 @@ test('reverse display reverses signal interval but preserves original peak',()=>
  assert.deepEqual(C.peakBounds(r,1,false),{start:17,peak:24,end:34});
  assert.deepEqual(C.peakBounds(r,1,true),{start:34,peak:24,end:17});
 });
+test('comparison permits rejected alignments only with usable paired coordinates',()=>{
+ const r={summary:{accepted:false,referenceSpan:2},columns:[col(16569,0),col(1,1)]};
+ assert.equal(C.canCompare(r,16569),true);
+ assert.equal(C.canCompare({...r,summary:{...r.summary,accepted:true}},16569),true);
+ assert.equal(C.canCompare(null,16569),false);
+ assert.equal(C.canCompare({...r,summary:{...r.summary,referenceSpan:0}},16569),false);
+ assert.equal(C.canCompare({...r,columns:[col(null,0,'I'),col(1,null,'D')]},16569),false);
+});

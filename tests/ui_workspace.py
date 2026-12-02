@@ -48,11 +48,19 @@ with sync_playwright() as p:
     page.locator('#jump-base').fill(str(mapped['rcrsPos']));page.locator('#jump-button').click()
     assert 'Coordinate e confronto con la reference provvisori.' in page.locator('#base-inspector').inner_text()
     assert page.locator('#jump-base').input_value()==str(mapped['rcrsPos'])
-    assert page.locator('#comparison-reads input').nth(2).is_disabled()
+    assert page.locator('#comparison-reads input').nth(2).is_enabled()
+    assert not page.locator('#comparison-reads input').nth(2).is_checked()
     assert page.locator('#compare-tracks canvas:visible').count()==2
+    page.locator('#comparison-reads input').nth(2).check()
+    assert page.locator('#compare-tracks canvas:visible').count()==3
+    assert page.locator('#compare-provisional').is_visible()
+    assert 'Confronto provvisorio' in page.locator('.compare-track.provisional h3').inner_text()
+    page.locator('#compare-position').fill(str(mapped['rcrsPos']));page.locator('#compare-go').click()
+    assert 'Confronto provvisorio' in page.locator('#compare-inspector').inner_text()
+    assert page.evaluate('window.SangerLab.getReport().analysis')==c['analysis']
     page.locator('#language-select').select_option('en');assert 'Length after trimming' in page.locator('#status').inner_text();assert 'Failed' in page.locator('#alignment-diagnostics').inner_text()
     assert 'provisional display' in page.locator('#trace-provisional').inner_text()
-    assert '2 of 2 eligible reads selected' in page.locator('#compare-selection-count').inner_text()
+    assert '3 of 3 eligible reads selected' in page.locator('#compare-selection-count').inner_text()
     page.locator('#result-read-select').select_option('1');assert not page.locator('#alignment-diagnostics').is_visible();assert not page.locator('#trace-provisional').is_visible()
     assert page.evaluate('window.SangerLab.getReport().analysis')==a['analysis']
     page.locator('#trace-read-select').select_option('2');assert page.locator('#alignment-diagnostics').is_visible()
@@ -65,7 +73,34 @@ with sync_playwright() as p:
     assert page.locator('#trace-provisional').is_visible()
     if reverse['analysis']['summary']['referenceSpan']>0:
         assert 'reverse complement' in page.locator('#trace-alignment-note').inner_text()
-    assert page.locator('#comparison-reads input').nth(2).is_disabled()
+    assert page.locator('#comparison-reads input').nth(2).is_enabled()
+    assert page.locator('#compare-tracks canvas:visible').count()==3
+    page.locator('#comparison-reads input').nth(2).uncheck()
+    assert not page.locator('#compare-provisional').is_visible()
+    page.locator('#compare-all').click()
+    assert page.locator('#compare-provisional').is_visible()
+    # Low-identity real signal, retaining a deliberately poor-quality prefix.
+    page.locator('#orientation').select_option('auto')
+    page.locator('#trim-start').fill('1');page.locator('#trim-end').fill('43')
+    poor=analyze();assert not poor['analysis']['summary']['accepted']
+    assert poor['analysis']['summary']['identity']<.8
+    assert page.locator('#comparison-reads input').nth(2).is_enabled()
+    page.locator('#comparison-reads input').nth(1).uncheck()
+    assert page.locator('#compare-tracks canvas:visible').count()==2
+    assert page.locator('#compare-provisional').is_visible()
+    page.locator('#compare-count').select_option('5')
+    mapped=next(col for col in poor['analysis']['columns'] if col['rcrsPos'] is not None and col['readIndex0'] is not None)
+    page.locator('#compare-position').fill(str(mapped['rcrsPos']));page.locator('#compare-go').click()
+    assert 'Confronto provvisorio' in page.locator('#compare-inspector').inner_text()
+    assert str(mapped['rcrsPos']) in page.locator('#compare-inspector').inner_text()
+    # All track canvases have the same horizontal scale and position.
+    boxes=[canvas.bounding_box() for canvas in page.locator('#compare-tracks canvas').all()]
+    assert len({(b['x'],b['width']) for b in boxes})==1
+    assert page.evaluate('window.SangerLab.getReport().analysis')==poor['analysis']
+    page.locator('#language-select').select_option('en')
+    assert 'Provisional comparison' in page.locator('#compare-provisional').inner_text()
+    assert 'Provisional comparison' in page.locator('.compare-track.provisional h3').inner_text()
+    print('Low identity comparison verified:',poor['analysis']['summary']['identity'])
     print('Browser checks passed; page errors:',errors)
     assert not errors
     browser.close()

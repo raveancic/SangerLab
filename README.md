@@ -1,4 +1,4 @@
-# SangerLab v1.1.3
+# SangerLab v1.1.4
 
 SangerLab is a lightweight, browser-based tool for Sanger sequencing analysis, developed for the Conservation Genetics course at the University of Pavia.
 
@@ -29,7 +29,7 @@ Open the web application or run `index.html` locally in a modern browser. No ins
 
 All analyses are performed locally in the browser. Sequence data are never uploaded to external servers.
 
-Load up to 20 AB1 files (64 MiB total) per session. Select each read, optionally assign the same sample ID to forward/reverse reads, and align each independently. Select the active read from the setup, chromatogram or results panel. Choose accepted reads independently in the comparative view; scroll and zoom them together by rCRS coordinate. Traces are horizontally rescaled for display, with independent intensity scales. Rejected alignments can be inspected in the single trace, with provisional coordinates and difference markers; they remain excluded from synchronized multi-read comparison. Exports refer to the active read. No consensus or paired-read assembly. Local insertion display slots do not establish homology.
+Load up to 20 AB1 files (64 MiB total) per session. Select each read, optionally assign the same sample ID to forward/reverse reads, and align each independently. Select the active read from the setup, chromatogram or results panel. Choose reads with usable rCRS coordinate pairs independently in the comparative view; scroll and zoom them together by rCRS coordinate. Traces are horizontally rescaled for display, with independent intensity scales. Rejected alignments can be inspected in the single trace, with provisional coordinates and difference markers; they can also be explicitly selected for synchronized provisional comparison, with warnings on the selected tracks. Reads without usable coordinate pairs cannot be compared. Exports refer to the active read. No consensus or paired-read assembly. Local insertion display slots do not establish homology.
 
 ## License
 

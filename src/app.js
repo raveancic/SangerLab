@@ -350,6 +350,7 @@
   const Compare=globalThis.SangerCompare;
   const compareState={center:null,chosen:new Map(),indexes:new WeakMap(),rows:[],slots:[],signature:'',pending:false,selected:null};
   function compareResult(entry){return entry===activeSession?state.result:entry.result;}
+  function compareEligible(entry){return Compare.canCompare(compareResult(entry),N);}
   function compareIndex(result){if(!compareState.indexes.has(result))compareState.indexes.set(result,Compare.indexAlignment(result,N));return compareState.indexes.get(result);}
   function scheduleComparison(){
     if(compareState.pending)return;compareState.pending=true;
@@ -359,38 +360,40 @@
     const panel=$('comparison-card'),controls=$('comparison-controls');
     panel.hidden=sessions.length<2;
     if(panel.hidden)return;
-    const available=sessions.filter(e=>compareResult(e)?.summary.accepted);
-    for(const entry of available)if(!compareState.chosen.has(entry))compareState.chosen.set(entry,true);
+    const available=sessions.filter(compareEligible);
+    for(const entry of available)if(!compareState.chosen.has(entry))compareState.chosen.set(entry,compareResult(entry).summary.accepted);
     const selected=available.filter(e=>compareState.chosen.get(e));
     $('comparison-empty').hidden=selected.length>=2;controls.hidden=selected.length<2;
     $('compare-all').disabled=!available.length||selected.length===available.length;
     $('compare-none').disabled=!selected.length;
     text('compare-selection-count',`${selected.length} di ${available.length} letture idonee selezionate · ${sessions.length} caricate`);
-    const signature=JSON.stringify([language,...sessions.map(e=>[sessions.indexOf(e),e.group,readStatus(e),compareResult(e)?.orientation,compareState.chosen.get(e)])]);
+    $('compare-provisional').hidden=!selected.some(e=>!compareResult(e).summary.accepted);
+    const signature=JSON.stringify([language,...sessions.map(e=>[sessions.indexOf(e),e.group,readStatus(e),compareResult(e)?.orientation,compareResult(e)?.summary.identity,compareEligible(e),compareState.chosen.get(e)])]);
     if(signature!==compareState.signature){
       compareState.signature=signature;const labels=$('comparison-reads'),tracks=$('compare-tracks');labels.replaceChildren();tracks.replaceChildren();compareState.rows=[];
       for(const entry of sessions){
-        const result=compareResult(entry),eligible=Boolean(result?.summary.accepted);
-        const label=element('label',undefined,'compare-read-option'+(eligible?'':' unavailable')),check=document.createElement('input');check.type='checkbox';check.checked=eligible&&Boolean(compareState.chosen.get(entry));check.disabled=!eligible;
+        const result=compareResult(entry),eligible=compareEligible(entry),provisional=Boolean(result&&!result.summary.accepted);
+        const label=element('label',undefined,'compare-read-option'+(eligible?(provisional?' provisional':''):' unavailable')),check=document.createElement('input');check.type='checkbox';check.checked=eligible&&Boolean(compareState.chosen.get(entry));check.disabled=!eligible;
         check.addEventListener('change',()=>{compareState.chosen.set(entry,check.checked);refreshComparison();});
         const info=element('span',undefined,'compare-read-info'),name=element('strong');setText(name,readLabel(entry),false);
         const meta=element('span',undefined,'small muted');setText(meta,t(readStatus(entry))+(result?' · '+t(result.orientation)+' · '+(100*result.summary.identity).toLocaleString(locale(),{maximumFractionDigits:2})+'%':''),false);
-        if(result&&!eligible){const reason=element('span',undefined,'small check-fail');setText(reason,alignmentChecks(result).filter(c=>!c.passed).map(c=>t(c.label)+': '+c.value+' / '+c.expected).join(' · '),false);info.append(name,meta,reason);}else info.append(name,meta);
+        info.append(name,meta);
+        if(provisional){info.append(element('span',eligible?'Confronto provvisorio':'Nessuna regione della reference utilizzabile per la visualizzazione.','small check-fail'));const reason=element('span',undefined,'small check-fail');setText(reason,alignmentChecks(result).filter(c=>!c.passed).map(c=>t(c.label)+': '+c.value+' / '+c.expected).join(' · '),false);info.append(reason);}
         label.append(check,info);labels.append(label);
         if(!check.checked)continue;
-        const row=element('div',undefined,'compare-track'),title=element('h3'),canvas=document.createElement('canvas');
-        setText(title,readLabel(entry)+' · '+t(result.orientation),false);
+        const row=element('div',undefined,'compare-track'+(provisional?' provisional':'')),title=element('h3'),canvas=document.createElement('canvas');
+        setText(title,readLabel(entry)+' · '+t(result.orientation)+(provisional?' · '+t('Non accettato')+' · '+t('Confronto provvisorio'):''),false);
         canvas.setAttribute('aria-label',t('Cromatogramma comparativo')+' '+entry.read.fileName);row.append(title,canvas);tracks.append(row);
         const item={entry,canvas};compareState.rows.push(item);bindCompareGesture(item);
       }
     }
     if(selected.length<2){$('compare-inspector').replaceChildren();text('compare-feedback','');return;}
-    if(compareState.center===null){compareState.center=state.result?.summary.accepted?state.mapping.get(state.selected)?.rcrsPos:null;compareState.center??=compareResult(selected[0]).summary.rcrsStart??bundled.origin;}
+    if(compareState.center===null){compareState.center=hasTraceAlignment()?state.mapping.get(state.selected)?.rcrsPos:null;compareState.center??=compareResult(selected[0]).summary.rcrsStart??bundled.origin;}
     $('compare-position').value=compareState.center;
     drawComparison();
   }
   function chooseAllComparison(value){
-    for(const entry of sessions)if(compareResult(entry)?.summary.accepted)compareState.chosen.set(entry,value);
+    for(const entry of sessions)if(compareEligible(entry))compareState.chosen.set(entry,value);
     refreshComparison();
   }
   function compareCenter(pos){
@@ -398,7 +401,7 @@
   }
   function drawComparison(){
     if($('comparison-card').hidden||$('comparison-controls').hidden)return;
-    const rows=compareState.rows.filter(row=>compareResult(row.entry)?.summary.accepted);
+    const rows=compareState.rows.filter(row=>compareEligible(row.entry));
     if(!rows.length){text('compare-feedback','Seleziona almeno una lettura allineata.');$('compare-inspector').replaceChildren();return;}
     const indexes=rows.map(row=>compareIndex(compareResult(row.entry)));
     const slots=Compare.windowColumns(indexes,compareState.center,Number($('compare-count').value),N);compareState.slots=slots;
@@ -442,7 +445,7 @@
   function renderCompareInspector(rows,indexes){
     const box=$('compare-inspector');box.replaceChildren();const slot=compareState.selected??{pos:compareState.center,ins:0};
     const title=element('strong');setText(title,(slot.ins?t('Inserzione locale dopo'):'rCRS')+' '+slot.pos+(slot.ins?' +'+slot.ins:''),false);box.append(title);
-    rows.forEach((row,i)=>{const c=Compare.columnAt(indexes[i],slot),line=element('div');setText(line,row.entry.read.fileName+' · '+(!c?t(Compare.emptyInsertion(indexes[i],slot,N)?'Slot di inserzione vuoto':'Non coperta'):c.op==='D'?t('Delezione')+' · '+t('Nessun picco'):`${c.readBase} · Q${c.quality??'—'} · AB1 ${c.readIndex0+1}`),false);box.append(line);});
+    rows.forEach((row,i)=>{const c=Compare.columnAt(indexes[i],slot),line=element('div');setText(line,row.entry.read.fileName+' · '+(!compareResult(row.entry).summary.accepted?t('Confronto provvisorio')+' · ':'')+(!c?t(Compare.emptyInsertion(indexes[i],slot,N)?'Slot di inserzione vuoto':'Non coperta'):c.op==='D'?t('Delezione')+' · '+t('Nessun picco'):`${c.readBase} · Q${c.quality??'—'} · AB1 ${c.readIndex0+1}`),false);box.append(line);});
   }
   function bindCompareGesture(row){
     const canvas=row.canvas;let drag=null,remainder=0,lastWheel=0;
@@ -535,7 +538,7 @@
     if(s.identity<p.minIdentity)box.append(element('p','Identità bassa: controlla picchi, estremità del trimming e orientamento. Verifica che il prodotto sequenziato corrisponda alla regione attesa.','small'));
     if(s.readLength<p.minReadLength)box.append(element('p','Lettura troppo corta: verifica se è possibile conservare altre basi affidabili modificando il trimming.','small'));
     if(!s.referenceSpan)box.append(element('p','Nessuna base della reference allineata: controlla la specificità della lettura e il trimming.','small'));
-    box.append(element('p','Le differenze mostrate sotto sono ipotesi non validate. Usa Vedi picco per esaminarle nel cromatogramma singolo. La lettura resta esclusa dal confronto multiplo.','small check-fail'));
+    box.append(element('p','Le differenze mostrate sotto sono ipotesi non validate. Usa Vedi picco per esaminarle nel cromatogramma singolo. Se esistono coordinate utilizzabili, puoi includere la lettura nel confronto provvisorio.','small check-fail'));
   }
   function renderResults() {
     const result=state.result,s=result.summary;$('result-empty').hidden=true;$('result-content').hidden=false;
@@ -591,7 +594,7 @@
   const cell=value=>String(value??'').replace(/[\t\r\n]/g,' ');
   const tsv=rows=>rows.map(row=>row.map(cell).join('\t')).join('\n')+'\n';
   function report() {
-    return {tool:'SangerLab',version:'1.1.3',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
+    return {tool:'SangerLab',version:'1.1.4',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
   }
   function exportResults(kind) {
     if(!state.result)return;const name=cleanName(state.read.fileName),r=state.result,s=r.summary,trim=state.analysisTrim;

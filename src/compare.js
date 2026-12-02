@@ -2,6 +2,10 @@
 (function(root){
   'use strict';
   const wrap=(pos,n)=>((pos-1)%n+n)%n+1;
+  // A rejected alignment may still have usable read/reference coordinate pairs.
+  function canCompare(result,n){
+    return Boolean(result?.summary.referenceSpan>0 && result.columns.some(c=>Number.isInteger(c.rcrsPos)&&c.rcrsPos>=1&&c.rcrsPos<=n&&Number.isInteger(c.readIndex0)&&c.readIndex0>=0));
+  }
   function indexAlignment(result,n){
     const bases=new Map(),insertions=new Map();
     let last=null,pending=[];
@@ -33,6 +37,6 @@
     const hi=i+1<peaks.length?(p+peaks[i+1])/2:Math.min(read.sampleCount-1,p+(p-peaks[i-1]||10)/2);
     return {start:reverse?hi:lo,peak:p,end:reverse?lo:hi};
   }
-  const api={wrap,indexAlignment,windowColumns,columnAt,emptyInsertion,peakBounds};
+  const api={wrap,canCompare,indexAlignment,windowColumns,columnAt,emptyInsertion,peakBounds};
   root.SangerCompare=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);

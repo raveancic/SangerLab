@@ -149,3 +149,9 @@ main{padding-inline:clamp(26px,4vw,64px)}
 
 .trace-provisional{margin:8px 0;padding:10px;border:2px solid var(--edge);border-left:6px solid #e99029;border-radius:4px;background:var(--subsurface);font-weight:700;color:var(--ink)}
 .trace-provisional[hidden]{display:none}
+
+/* Rejected alignments retain their warning in comparative display. */
+.compare-read-option.provisional{border-left:4px solid #e99029}
+.compare-read-option.provisional:has(input:checked){border-color:#e99029;box-shadow:inset 3px 0 #e99029}
+.compare-track.provisional{border-top:2px solid #e99029}
+.compare-track.provisional h3{color:var(--danger)}

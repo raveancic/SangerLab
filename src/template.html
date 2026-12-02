@@ -92,11 +92,12 @@
     <section id="comparison-card" class="card comparison-card" hidden aria-labelledby="comparison-title">
       <div class="section-head"><div><h2 id="comparison-title">Confronto cromatogrammi</h2><p class="small muted">Confronta letture dello stesso campione o di campioni diversi, nel verso rCRS.</p></div></div>
       <div class="compare-picker">
-        <div class="compare-picker-head"><div><h3>Seleziona le letture da confrontare</h3><p class="small muted">Sono selezionabili solo le letture con allineamento accettato. La selezione è indipendente dalla lettura attiva.</p></div><div class="compare-actions"><button id="compare-all" class="button small-button">Seleziona tutte</button><button id="compare-none" class="button small-button">Deseleziona tutte</button></div></div>
+        <div class="compare-picker-head"><div><h3>Seleziona le letture da confrontare</h3><p class="small muted">Sono selezionabili le letture con coordinate rCRS utilizzabili, anche se non accettate. Seleziona manualmente le letture rifiutate per il confronto provvisorio. La selezione è indipendente dalla lettura attiva.</p></div><div class="compare-actions"><button id="compare-all" class="button small-button">Seleziona tutte</button><button id="compare-none" class="button small-button">Deseleziona tutte</button></div></div>
         <div id="comparison-reads" class="comparison-reads"></div>
         <p id="compare-selection-count" class="small" role="status" aria-live="polite"></p>
       </div>
-      <p id="comparison-empty" class="small muted">Seleziona almeno due letture con allineamento accettato per confrontarle.</p>
+      <p id="comparison-empty" class="small muted">Seleziona almeno due letture con coordinate rCRS utilizzabili per confrontarle.</p>
+      <p id="compare-provisional" class="trace-provisional" role="status" hidden>Confronto provvisorio: una o più letture non hanno superato le soglie di controllo. Le coordinate e le differenze di queste letture possono essere errate; non sono varianti confermate.</p>
       <div id="comparison-controls" hidden>
         <div class="trace-toolbar">
           <button id="compare-prev" class="button square" aria-label="Tratto precedente">←</button><button id="compare-next" class="button square" aria-label="Tratto successivo">→</button>

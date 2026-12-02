@@ -45,3 +45,7 @@ test('provisional alignment warnings are translated',()=>{
   assert.match(tr('Allineamento non accettato — visualizzazione provvisoria. Coordinate e differenze sono ipotesi da verificare sui picchi, non varianti confermate.','en'),/provisional display.*not confirmed variants/);
   assert.equal(tr('Coordinate e confronto con la reference provvisori.','en'),'Provisional coordinates and reference comparison.');
 });
+test('provisional comparison warning is bilingual',()=>{
+ assert.equal(tr('Confronto provvisorio','en'),'Provisional comparison');
+ assert.match(tr('Confronto provvisorio: una o più letture non hanno superato le soglie di controllo. Le coordinate e le differenze di queste letture possono essere errate; non sono varianti confermate.','en'),/failed the acceptance checks.*not confirmed variants/);
+});
