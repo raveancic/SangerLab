@@ -12,3 +12,8 @@ node_modules/
 __pycache__/
 *.pyc
 .DS_Store
+
+# Local editor scratch files and macOS archive metadata.
+.notebook/
+__MACOSX/
+._*
