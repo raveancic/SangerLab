@@ -40,3 +40,8 @@ test('failed checks and comparative selection labels are translated',()=>{
   assert.equal(tr('2 di 3 letture idonee selezionate · 4 caricate','en'),'2 of 3 eligible reads selected · 4 loaded');
   assert.equal(tr('Lettura visualizzata','en'),'Displayed read');
 });
+
+test('provisional alignment warnings are translated',()=>{
+  assert.match(tr('Allineamento non accettato — visualizzazione provvisoria. Coordinate e differenze sono ipotesi da verificare sui picchi, non varianti confermate.','en'),/provisional display.*not confirmed variants/);
+  assert.equal(tr('Coordinate e confronto con la reference provvisori.','en'),'Provisional coordinates and reference comparison.');
+});

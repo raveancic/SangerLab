@@ -40,15 +40,32 @@ with sync_playwright() as p:
     c=analyze();assert not c['analysis']['summary']['accepted'];assert c['analysis']['summary']['readLength']==10
     assert 'Lunghezza dopo trimming' in page.locator('#status').inner_text()
     assert '≥ 50' in page.locator('#alignment-diagnostics').inner_text()
+    assert page.locator('#trace-provisional').is_visible()
+    assert 'visualizzazione provvisoria' in page.locator('#trace-provisional').inner_text()
+    assert page.locator('#jump-coordinate option[value=rcrs]').is_enabled()
+    mapped=next(col for col in c['analysis']['columns'] if col['rcrsPos'] is not None and col['readIndex0'] is not None)
+    page.locator('#jump-coordinate').select_option('rcrs')
+    page.locator('#jump-base').fill(str(mapped['rcrsPos']));page.locator('#jump-button').click()
+    assert 'Coordinate e confronto con la reference provvisori.' in page.locator('#base-inspector').inner_text()
+    assert page.locator('#jump-base').input_value()==str(mapped['rcrsPos'])
     assert page.locator('#comparison-reads input').nth(2).is_disabled()
     assert page.locator('#compare-tracks canvas:visible').count()==2
     page.locator('#language-select').select_option('en');assert 'Length after trimming' in page.locator('#status').inner_text();assert 'Failed' in page.locator('#alignment-diagnostics').inner_text()
+    assert 'provisional display' in page.locator('#trace-provisional').inner_text()
     assert '2 of 2 eligible reads selected' in page.locator('#compare-selection-count').inner_text()
-    page.locator('#result-read-select').select_option('1');assert not page.locator('#alignment-diagnostics').is_visible()
+    page.locator('#result-read-select').select_option('1');assert not page.locator('#alignment-diagnostics').is_visible();assert not page.locator('#trace-provisional').is_visible()
     assert page.evaluate('window.SangerLab.getReport().analysis')==a['analysis']
     page.locator('#trace-read-select').select_option('2');assert page.locator('#alignment-diagnostics').is_visible()
     assert 'Length after trimming' in page.locator('#status').inner_text()
     page.locator('#language-select').select_option('it')
+    # Force a rejected reverse alignment of a short segment and inspect its orientation.
+    page.locator('#orientation').select_option('reverse')
+    reverse=analyze();assert not reverse['analysis']['summary']['accepted']
+    assert reverse['analysis']['orientation']=='reverse'
+    assert page.locator('#trace-provisional').is_visible()
+    if reverse['analysis']['summary']['referenceSpan']>0:
+        assert 'reverse complement' in page.locator('#trace-alignment-note').inner_text()
+    assert page.locator('#comparison-reads input').nth(2).is_disabled()
     print('Browser checks passed; page errors:',errors)
     assert not errors
     browser.close()

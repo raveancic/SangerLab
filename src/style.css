@@ -146,3 +146,6 @@ main{padding-inline:clamp(26px,4vw,64px)}
 .diagnostic-counts{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;margin:12px 0}
 .check-pass{color:var(--a);font-weight:700}.check-fail{color:var(--danger);font-weight:700}
 .status-checks{margin:6px 0;padding-left:22px}
+
+.trace-provisional{margin:8px 0;padding:10px;border:2px solid var(--edge);border-left:6px solid #e99029;border-radius:4px;background:var(--subsurface);font-weight:700;color:var(--ink)}
+.trace-provisional[hidden]{display:none}

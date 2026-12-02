@@ -177,3 +177,12 @@ Validation: reconstructed the v1.0.8 HTML byte-for-byte before editing; checked 
 - Confirmed synchronized active-read selectors, restored per-read analyses, select/deselect all, independent comparison selection while switching active reads, Italian/English diagnostics and comparison counts, and no browser JavaScript exceptions during this run.
 - Reproduce the optional UI regression after building, with Playwright for Python and Chromium installed: `python3 tests/ui_workspace.py /path/to/Example7.ab1`.
 - Low identity and zero-reference-span checks are computed from the existing result and acceptance parameters; the UI test used a real read with a deliberately short retained interval, not a naturally failing sample. Physical tablets/smartphones and the user's actual problematic samples were not tested. No automatic consensus, no batch alignment, and rejected reads are not added to the comparative display.
+
+## v1.1.3 - Provisional inspection of rejected alignments
+
+- A computed alignment with a nonzero reference span and mapped read bases can be inspected in the single chromatogram regardless of acceptance. Reference bases, provisional coordinates, difference markers and reverse-complement traces use the existing alignment data. A persistent bilingual warning identifies rejected results; without a usable reference region only the original trace is shown.
+- Acceptance thresholds, parser, alignment core, trimming, comparative eligibility and export formats are unchanged. Rejected alignments remain excluded from synchronized multi-read comparison and retain `accepted=false` in reports/FASTA labels.
+- `node --test tests/*.test.cjs`: 41/41 passed.
+- `python tests/ui_workspace.py /path/to/Example7.ab1`: passed in headless Chromium, including session switching, rejected short alignment, provisional coordinate navigation, forced reverse orientation and comparison exclusion.
+- `python tests/ui_provisional.py /path/to/Example7.ab1`: passed in headless Chromium. Manually retained bases 1-43 (identity 72.09%, 12 candidate differences); the rejected alignment remains rejected, the actual canvas draws a difference marker, View peak jumps to the correct AB1 base, the rCRS coordinate jump works, and the English warning is shown. No page errors.
+- The user-reported problematic AB1 file was not supplied; this test is not a reproduction of that exact sample. Physical mobile devices were not retested.

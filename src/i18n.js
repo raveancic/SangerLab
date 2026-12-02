@@ -2,6 +2,12 @@
 (function () {
   "use strict";
   const messages = {
+  "Allineamento non accettato — visualizzazione provvisoria. Coordinate e differenze sono ipotesi da verificare sui picchi, non varianti confermate.": "Alignment not accepted — provisional display. Coordinates and differences are hypotheses to check against the peaks, not confirmed variants.",
+  "Allineamento non accettato — nessuna regione della reference utilizzabile. È mostrata solo la traccia AB1 originale.": "Alignment not accepted — no usable reference region. Only the original AB1 trace is shown.",
+  "Nessuna regione della reference utilizzabile per la visualizzazione.": "No usable reference region for display.",
+  "Coordinate e confronto con la reference provvisori.": "Provisional coordinates and reference comparison.",
+  "Traccia nel verso rCRS dopo un allineamento utilizzabile per la visualizzazione; prima, nel verso originale AB1. Gli allineamenti non accettati sono provvisori.": "Trace in rCRS orientation after an alignment usable for display; otherwise in the original AB1 orientation. Rejected alignments are provisional.",
+  "Le differenze mostrate sotto sono ipotesi non validate. Usa Vedi picco per esaminarle nel cromatogramma singolo. La lettura resta esclusa dal confronto multiplo.": "The differences below are unvalidated hypotheses. Use View peak to inspect them in the single chromatogram. The read remains excluded from multi-read comparison.",
   "Lettura visualizzata": "Displayed read",
   "Seleziona le letture da confrontare": "Select reads to compare",
   "Sono selezionabili solo le letture con allineamento accettato. La selezione è indipendente dalla lettura attiva.": "Only reads with accepted alignments can be selected. This selection is independent of the active read.",

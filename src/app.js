@@ -131,8 +131,8 @@
     for(const id of [...readSelectors,'sample-group','ab1-file','fasta-file','restore-reference'])$(id).disabled=locked;
     refreshReadList();
     $('jump-coordinate').disabled=!ready||locked;
-    for(const option of $('jump-coordinate').options)if(option.value!=='ab1')option.disabled=!state.result?.summary.accepted;
-    if(!state.result?.summary.accepted)$('jump-coordinate').value='ab1';
+    for(const option of $('jump-coordinate').options)if(option.value!=='ab1')option.disabled=!hasTraceAlignment();
+    if(!hasTraceAlignment())$('jump-coordinate').value='ab1';
     syncJumpInput();
   }
   function invalidate() {
@@ -210,7 +210,9 @@
     else{text('stat-map','—');text('stat-map-note','disponibili dopo l’allineamento');}
   }
   // The viewport stays in original AB1 indices; only the display axis is reversed.
-  const traceReversed = () => Boolean(state.result?.summary.accepted && state.result.orientation==='reverse');
+  // Acceptance controls scientific use, not inspection of a computed alignment.
+  const hasTraceAlignment = () => Boolean(state.result?.summary.referenceSpan > 0 && state.mapping.size > 0);
+  const traceReversed = () => hasTraceAlignment() && state.result.orientation==='reverse';
   function syncTraceControls() {
     if(!state.read)return;
     const count=Number($('view-count').value);const max=Math.max(0,state.read.sequence.length-count);
@@ -223,6 +225,9 @@
   }
   let plotGeometry=null;
   function drawTrace() {
+    const rejected=Boolean(state.result && !state.result.summary.accepted);
+    $('trace-provisional').hidden=!rejected;
+    text('trace-provisional',hasTraceAlignment()?'Allineamento non accettato — visualizzazione provvisoria. Coordinate e differenze sono ipotesi da verificare sui picchi, non varianti confermate.':'Allineamento non accettato — nessuna regione della reference utilizzabile. È mostrata solo la traccia AB1 originale.');
     const canvas=$('trace-canvas'),rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
     if(rect.width<1)return;
     canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
@@ -231,7 +236,7 @@
     syncTraceControls();const read=state.read,lo=state.viewStart,hi=Math.min(read.sequence.length,lo+Number($('view-count').value));
     const peaks=read.peakPositions,pad=hi-lo>1?(peaks[hi-1]-peaks[lo])/(hi-lo-1)/2:5;
     const sampleLo=Math.max(0,peaks[lo]-pad),sampleHi=Math.min(read.sampleCount-1,peaks[hi-1]+pad);
-    const aligned=Boolean(state.result?.summary.accepted),reverse=traceReversed();
+    const aligned=hasTraceAlignment(),reverse=traceReversed();
     const left=76,right=w-12,width=Math.max(1,right-left),scale=width/Math.max(1,sampleHi-sampleLo),x=s=>reverse?right-(s-sampleLo)*scale:left+(s-sampleLo)*scale;
     let minimum=0,maximum=1;
     for(const b of ['A','C','G','T'])for(let i=Math.floor(sampleLo);i<=Math.ceil(sampleHi);i++){const value=read.channels[b][i];if(value>maximum)maximum=value;if(value<minimum)minimum=value;}
@@ -251,7 +256,7 @@
     ctx.font='bold 11px Arial';ctx.fillStyle=palette.refLabel;ctx.fillText('Reference',4,47);
     ctx.fillStyle=palette.ink;ctx.fillText(t('Campione'),4,65);
     if(aligned){ctx.font='bold 10px Arial';ctx.fillStyle=palette.marker;ctx.fillText(t('Differenze'),4,85);}
-    if(!aligned){ctx.font='11px Arial';ctx.fillStyle=palette.refLabel;ctx.fillText(t('Premi Allinea alla rCRS per visualizzare le basi di riferimento'),left+5,47);}
+    if(!aligned){ctx.font='11px Arial';ctx.fillStyle=palette.refLabel;ctx.fillText(t(state.result?'Nessuna regione della reference utilizzabile per la visualizzazione.':'Premi Allinea alla rCRS per visualizzare le basi di riferimento'),left+5,47);}
     ctx.strokeStyle=palette.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,241);ctx.lineTo(right,241);ctx.moveTo(left,314);ctx.lineTo(right,314);ctx.stroke();
     const y=value=>239-(value-minimum)/(maximum-minimum)*144;
     ctx.save();ctx.beginPath();ctx.rect(left,92,width,152);ctx.clip();
@@ -295,18 +300,19 @@
         ctx.fillStyle=palette.marker;ctx.font='bold 20px Arial';ctx.fillText('*',px,88);
       }
     }
-    text('trace-alignment-note',aligned?(reverse?'Cromatogramma e campione in reverse complement, nel verso rCRS. Le posizioni AB1 originali decrescono.':'Cromatogramma e campione nel verso rCRS (forward).')+' Riga Reference = basi rCRS allineate; · = base AB1 non allineata; − = gap nella reference. * = differenza candidata (sostituzione o indel); ? = base ambigua; D = delezione tra picchi (dettagli nella tabella allineamento).':state.result?'Allineamento non accettato: confronto non mostrato nel cromatogramma.':'Reference e campione allineato disponibili dopo l’allineamento.');
+    text('trace-alignment-note',aligned?(reverse?'Cromatogramma e campione in reverse complement, nel verso rCRS. Le posizioni AB1 originali decrescono.':'Cromatogramma e campione nel verso rCRS (forward).')+' Riga Reference = basi rCRS allineate; · = base AB1 non allineata; − = gap nella reference. * = differenza candidata (sostituzione o indel); ? = base ambigua; D = delezione tra picchi (dettagli nella tabella allineamento).':state.result?'Nessuna regione della reference utilizzabile per la visualizzazione.':'Reference e campione allineato disponibili dopo l’allineamento.');
     plotGeometry={left,right,sampleLo,sampleHi,lo,hi,width,reverse};
   }
   function renderInspector() {
     renderPairReview();
     const box=$('base-inspector');
     if(!state.read||state.selected===null){box.replaceChildren(element('span','Seleziona una base nel cromatogramma. Le barre inferiori rappresentano i Phred score originali; la linea tratteggiata indica Q20.','muted'));return;}
-    const i=state.selected,read=state.read,q=read.qualities?.[i],c=state.mapping.get(i);
+    const i=state.selected,read=state.read,q=read.qualities?.[i],c=hasTraceAlignment()?state.mapping.get(i):null;
     const shown=traceReversed()?Core.reverseComplement(read.sequence[i]):read.sequence[i];
     const fields=[['Base visualizzata',shown],['Posizione AB1',String(i+1)],['Phred originale',q===undefined?'assente':'Q'+q],['P(errore) nominale',q===undefined?'—':(100*Math.pow(10,-q/10)).toLocaleString(locale(),{maximumSignificantDigits:3})+'%'],['Posizione rCRS',c?(c.rcrsPos===null?'inserzione':String(c.rcrsPos)):'non allineata'],['Posizione FASTA',c?(c.fastaPos===null?'inserzione':String(c.fastaPos)):'—']];
-    if(c&&state.result.summary.accepted)fields.push(['Base reference (rCRS)',c.refBase],['Campione nel verso rCRS',c.readBase]);
+    if(c&&hasTraceAlignment())fields.push(['Base reference (rCRS)',c.refBase],['Campione nel verso rCRS',c.readBase]);
     box.replaceChildren();fields.forEach(([label,value],index)=>{const item=element('div',undefined,'inspect-item');item.append(element('small',label));const strong=element('strong',value,index===0?'base-large':'');if(index===0)strong.style.color=colors[shown]||palette.amb;item.append(strong);box.append(item);});
+    if(state.result&&!state.result.summary.accepted&&hasTraceAlignment())box.append(element('span','Coordinate e confronto con la reference provvisori.','small check-fail'));
     if(traceReversed())box.append(element('span','Base nel file AB1 originale: '+read.sequence[i]+'. La traccia visualizzata è in reverse complement.','small muted'));
   }
   function syncJumpInput(){
@@ -326,7 +332,7 @@
     const mode=$('jump-coordinate').value,n=Number($('jump-base').value);
     if(!Number.isInteger(n)||n<1||n>(mode==='ab1'?state.read.sequence.length:N)){text('jump-feedback','Posizione non valida.');return;}
     if(mode==='ab1'){jumpToRead(n-1);return;}
-    if(!state.result?.summary.accepted){text('jump-feedback','Allinea la lettura prima di cercare una coordinata della reference.');return;}
+    if(!hasTraceAlignment()){text('jump-feedback','Allinea la lettura prima di cercare una coordinata della reference.');return;}
     const key=mode==='rcrs'?'rcrsPos':'fastaPos',cols=state.result.columns;
     const j=cols.findIndex(c=>c[key]===n);
     if(j<0){text('jump-feedback','Posizione non coperta dalla lettura allineata.');return;}
@@ -486,7 +492,7 @@
     try {
       const worker=new Worker(url);URL.revokeObjectURL(url);state.worker=worker;
       const finish=()=>{worker.terminate();if(state.worker===worker)state.worker=null;state.busy=false;toggleControls();text('analyze','Allinea alla rCRS →');};
-      worker.onmessage=event=>{if(token!==state.run)return;finish();if(event.data.error){status(event.data.error,'error');return;}state.elapsed=performance.now()-started;state.result=event.data.result;state.analysisTrim={...r,method:state.trimMethod,cutoff:state.trimMethod==='Mott'?state.trimCutoff:null};state.mapping=new Map(state.result.columns.filter(c=>c.readIndex0!==null).map(c=>[c.readIndex0,c]));state.alignmentPage=0;renderResults();renderStats();if(state.result.summary.accepted){const first=state.result.columns.find(c=>c.readIndex0!==null);const size=Number($('view-count').value);state.viewStart=state.result.orientation==='reverse'?Math.max(r.start,first.readIndex0-size+1):first.readIndex0;state.selected=first.readIndex0;syncJumpInput();}toggleControls();drawTrace();renderInspector();showAlignmentStatus();};
+      worker.onmessage=event=>{if(token!==state.run)return;finish();if(event.data.error){status(event.data.error,'error');return;}state.elapsed=performance.now()-started;state.result=event.data.result;state.analysisTrim={...r,method:state.trimMethod,cutoff:state.trimMethod==='Mott'?state.trimCutoff:null};state.mapping=new Map(state.result.columns.filter(c=>c.readIndex0!==null).map(c=>[c.readIndex0,c]));state.alignmentPage=0;renderResults();renderStats();if(hasTraceAlignment()){const first=state.result.columns.find(c=>c.readIndex0!==null);const size=Number($('view-count').value);state.viewStart=state.result.orientation==='reverse'?Math.max(r.start,first.readIndex0-size+1):first.readIndex0;state.selected=first.readIndex0;syncJumpInput();}toggleControls();drawTrace();renderInspector();showAlignmentStatus();};
       worker.onerror=()=>{if(token!==state.run)return;finish();status('Il browser non ha completato il calcolo. Prova a ricaricare il file o apri il tool da un sito HTTPS.','error');};
       worker.postMessage(payload);
     } catch(error){URL.revokeObjectURL(url);state.busy=false;toggleControls();text('analyze','Allinea alla rCRS →');status('Impossibile avviare il calcolo nel browser: '+error.message,'error');}
@@ -529,7 +535,7 @@
     if(s.identity<p.minIdentity)box.append(element('p','Identità bassa: controlla picchi, estremità del trimming e orientamento. Verifica che il prodotto sequenziato corrisponda alla regione attesa.','small'));
     if(s.readLength<p.minReadLength)box.append(element('p','Lettura troppo corta: verifica se è possibile conservare altre basi affidabili modificando il trimming.','small'));
     if(!s.referenceSpan)box.append(element('p','Nessuna base della reference allineata: controlla la specificità della lettura e il trimming.','small'));
-    box.append(element('p','Le differenze mostrate sotto sono ipotesi non validate. La lettura non è inclusa nel confronto dei cromatogrammi.','small check-fail'));
+    box.append(element('p','Le differenze mostrate sotto sono ipotesi non validate. Usa Vedi picco per esaminarle nel cromatogramma singolo. La lettura resta esclusa dal confronto multiplo.','small check-fail'));
   }
   function renderResults() {
     const result=state.result,s=result.summary;$('result-empty').hidden=true;$('result-content').hidden=false;
@@ -585,7 +591,7 @@
   const cell=value=>String(value??'').replace(/[\t\r\n]/g,' ');
   const tsv=rows=>rows.map(row=>row.map(cell).join('\t')).join('\n')+'\n';
   function report() {
-    return {tool:'SangerLab',version:'1.1.2',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
+    return {tool:'SangerLab',version:'1.1.3',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
   }
   function exportResults(kind) {
     if(!state.result)return;const name=cleanName(state.read.fileName),r=state.result,s=r.summary,trim=state.analysisTrim;

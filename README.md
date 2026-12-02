@@ -1,4 +1,4 @@
-# SangerLab v1.1.2
+# SangerLab v1.1.3
 
 SangerLab is a lightweight, browser-based tool for Sanger sequencing analysis, developed for the Conservation Genetics course at the University of Pavia.
 
@@ -18,7 +18,7 @@ https://raveancic.github.io/SangerLab/
 - Chromatogram zoom down to five bases, with touchscreen pinch gestures.
 - Multi-read workspace with independent analyses and stacked, synchronized chromatograms at shared rCRS positions.
 - Identification and visualization of candidate substitutions and indels.
-- Detailed failed-alignment diagnostics and synchronized read selectors.
+- Detailed failed-alignment diagnostics, provisional single-trace inspection and synchronized read selectors.
 - Interactive navigation using mouse, trackpad or touchscreen.
 - FASTA, TSV and JSON export, with explicit FASTA file downloads for mobile browsers.
 - Light and dark modes.
@@ -29,7 +29,7 @@ Open the web application or run `index.html` locally in a modern browser. No ins
 
 All analyses are performed locally in the browser. Sequence data are never uploaded to external servers.
 
-Load up to 20 AB1 files (64 MiB total) per session. Select each read, optionally assign the same sample ID to forward/reverse reads, and align each independently. Select the active read from the setup, chromatogram or results panel. Choose accepted reads independently in the comparative view; scroll and zoom them together by rCRS coordinate. Traces are horizontally rescaled for display, with independent intensity scales. Exports refer to the active read. No consensus or paired-read assembly. Local insertion display slots do not establish homology.
+Load up to 20 AB1 files (64 MiB total) per session. Select each read, optionally assign the same sample ID to forward/reverse reads, and align each independently. Select the active read from the setup, chromatogram or results panel. Choose accepted reads independently in the comparative view; scroll and zoom them together by rCRS coordinate. Traces are horizontally rescaled for display, with independent intensity scales. Rejected alignments can be inspected in the single trace, with provisional coordinates and difference markers; they remain excluded from synchronized multi-read comparison. Exports refer to the active read. No consensus or paired-read assembly. Local insertion display slots do not establish homology.
 
 ## License
 
