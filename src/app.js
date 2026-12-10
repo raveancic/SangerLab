@@ -76,7 +76,7 @@
     activeSession.controls=Object.fromEntries(savedControls.map(k=>[k,$(k).value]));
   }
   function restoreSession(entry){
-    if(!entry||entry===activeSession)return;
+    if(!entry||entry===activeSession||!sessions.includes(entry))return;
     saveSession();invalidate();activeSession=entry;
     for(const k of savedFields)state[k]=entry[k];
     state.mapping=new Map(entry.mapping);
@@ -130,6 +130,7 @@
     $('orientation').disabled=locked;$('cutoff').disabled=locked;
     for(const id of [...readSelectors,'sample-group','ab1-file','fasta-file','restore-reference'])$(id).disabled=locked;
     refreshReadList();
+    $('remove-read').disabled=!activeSession||locked;
     $('jump-coordinate').disabled=!ready||locked;
     for(const option of $('jump-coordinate').options)if(option.value!=='ab1')option.disabled=!hasTraceAlignment();
     if(!hasTraceAlignment())$('jump-coordinate').value='ab1';
@@ -194,6 +195,35 @@
       if(added.length){restoreSession(added[0]);if(state.read.warnings.length)status(state.read.warnings.join(' '),state.read.qualities?'':'error');else if(state.autoEmpty)status('Nessun segmento ha un punteggio Mott positivo. Controlla le qualità; puoi impostare manualmente un intervallo per ispezionarlo.','error');}
       if(failures.length)status(failures.join(' | '),'error');
     }finally{loading=false;refreshReadList();toggleControls();}
+  }
+  function removeActiveRead(){
+    if(!activeSession||state.busy||loading||referenceLoading)return;
+    const entry=activeSession,index=sessions.indexOf(entry);
+    if(index<0)return;
+    if(!window.confirm(t('Rimuovere questa lettura dalla sessione? Il suo trimming e allineamento andranno persi. Il file AB1 originale non verrà modificato.')+'\n\n'+entry.read.fileName))return;
+    // Remove by entry identity, not filename: duplicate filenames are legal.
+    sessions.splice(index,1);compareState.chosen.delete(entry);
+    compareState.signature='';compareState.selected=null;
+    activeSession=null; // Never save the removed entry when restoring a neighbour.
+    clearTraceGesture();touchPoints.clear();pinch=null;suppressTap=false;wheelRemainder=0;lastWheelTime=-Infinity;
+    for(const id of ['alignment-summary','alignment-diagnostics','result-warnings','variants-body','alignment-grid'])$(id).replaceChildren();
+    $('alignment-diagnostics').hidden=true;text('variant-count',0);text('align-range','');
+    if(sessions.length){
+      restoreSession(sessions[Math.min(index,sessions.length-1)]);
+      refreshComparison();return;
+    }
+    // Reset only the read workspace, leaving reference, theme and language intact.
+    Object.assign(state,{read:null,readHash:null,trimMethod:'Mott',trimCutoff:Number($('cutoff').value),autoEmpty:false,viewStart:0,selected:null,alignmentPage:0,analysisTrim:null});
+    for(const id of ['trim-start','trim-end']){$(id).value='1';$(id).max='1';}
+    $('orientation').value='auto';$('jump-coordinate').value='ab1';$('trace-slider').max=1;$('trace-slider').value=0;
+    $('trace-empty').hidden=false;
+    setText($('read-name'),'Cromatogramma Sanger');text('read-meta','Apri il file originale prodotto dal sequenziatore.');
+    text('trim-info','Il trimming sarà proposto al caricamento.');
+    for(const [id,note] of [['length','basi chiamate nel file'],['trim','dopo il trimming'],['q','percentuale di basi con Q ≥ 20'],['map','disponibili dopo l’allineamento']]){text('stat-'+id,'—');text('stat-'+id+'-note',note);}
+    text('trace-range','In attesa di un cromatogramma');text('slider-position','');text('jump-feedback','');
+    text('trace-alignment-note','Reference e campione allineato disponibili dopo l’allineamento.');
+    invalidate();refreshComparison();
+    status('Lettura rimossa. Nessun cromatogramma caricato. Puoi aprire altri file AB1.');
   }
   function renderReadMetadata(){
     const parsed=state.read;
@@ -359,7 +389,13 @@
   function refreshComparison(){
     const panel=$('comparison-card'),controls=$('comparison-controls');
     panel.hidden=sessions.length<2;
-    if(panel.hidden)return;
+    if(panel.hidden){
+      controls.hidden=true;$('compare-provisional').hidden=true;
+      for(const id of ['comparison-reads','compare-tracks','compare-inspector'])$(id).replaceChildren();
+      compareState.rows=[];compareState.slots=[];compareState.signature='';compareState.selected=null;
+      if(!sessions.length){compareState.center=null;compareState.chosen.clear();}
+      text('compare-feedback','');return;
+    }
     const available=sessions.filter(compareEligible);
     for(const entry of available)if(!compareState.chosen.has(entry))compareState.chosen.set(entry,compareResult(entry).summary.accepted);
     const selected=available.filter(e=>compareState.chosen.get(e));
@@ -594,7 +630,7 @@
   const cell=value=>String(value??'').replace(/[\t\r\n]/g,' ');
   const tsv=rows=>rows.map(row=>row.map(cell).join('\t')).join('\n')+'\n';
   function report() {
-    return {tool:'SangerLab',version:'1.1.4',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
+    return {tool:'SangerLab',version:'1.1.5',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
   }
   function exportResults(kind) {
     if(!state.result)return;const name=cleanName(state.read.fileName),r=state.result,s=r.summary,trim=state.analysisTrim;
@@ -615,6 +651,7 @@
   }
   $('ab1-file').addEventListener('change',event=>{const files=Array.from(event.target.files);event.target.value='';loadReads(files);});
   for(const id of readSelectors)$(id).addEventListener('change',event=>{if(!loading&&!state.busy&&!referenceLoading)restoreSession(sessions[Number(event.target.value)]);});
+  $('remove-read').addEventListener('click',removeActiveRead);
   $('sample-group').addEventListener('input',event=>{if(activeSession){activeSession.group=event.target.value.trim();refreshReadList(false);renderPairReview();}});
   $('fasta-file').addEventListener('change',async event=>{const file=event.target.files[0];if(!file||loading||state.busy||referenceLoading)return;referenceLoading=true;toggleControls();try{if(file.size>1000000)throw new Error('FASTA troppo grande per questa versione mtDNA.');setReference(Core.parseFasta(await file.text()));status('Reference verificata base per base. Prima posizione FASTA = rCRS '+state.origin+'. Ricalcola l’allineamento.');}catch(error){status(error.message,'error');}finally{referenceLoading=false;toggleControls();event.target.value='';}});
   $('restore-reference').addEventListener('click',()=>{setReference({name:bundled.name,sequence:bundled.sequence});status('Reference rCRS_15990 ripristinata.');});

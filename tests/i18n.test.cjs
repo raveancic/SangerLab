@@ -49,3 +49,9 @@ test('provisional comparison warning is bilingual',()=>{
  assert.equal(tr('Confronto provvisorio','en'),'Provisional comparison');
  assert.match(tr('Confronto provvisorio: una o più letture non hanno superato le soglie di controllo. Le coordinate e le differenze di queste letture possono essere errate; non sono varianti confermate.','en'),/failed the acceptance checks.*not confirmed variants/);
 });
+
+test('read removal confirmation and empty state are bilingual',()=>{
+  assert.equal(tr('Rimuovi lettura','en'),'Remove read');
+  assert.match(tr('Rimuovere questa lettura dalla sessione? Il suo trimming e allineamento andranno persi. Il file AB1 originale non verrà modificato.','en'),/original AB1 file will not be modified/);
+  assert.equal(tr('Lettura rimossa. Nessun cromatogramma caricato. Puoi aprire altri file AB1.','en'),'Read removed. No chromatograms loaded. You can open more AB1 files.');
+});

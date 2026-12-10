@@ -2,6 +2,9 @@
 (function () {
   "use strict";
   const messages = {
+  "Rimuovi lettura": "Remove read",
+  "Rimuovere questa lettura dalla sessione? Il suo trimming e allineamento andranno persi. Il file AB1 originale non verrà modificato.": "Remove this read from the session? Its trimming and alignment will be lost. The original AB1 file will not be modified.",
+  "Lettura rimossa. Nessun cromatogramma caricato. Puoi aprire altri file AB1.": "Read removed. No chromatograms loaded. You can open more AB1 files.",
   "Allineamento non accettato — visualizzazione provvisoria. Coordinate e differenze sono ipotesi da verificare sui picchi, non varianti confermate.": "Alignment not accepted — provisional display. Coordinates and differences are hypotheses to check against the peaks, not confirmed variants.",
   "Allineamento non accettato — nessuna regione della reference utilizzabile. È mostrata solo la traccia AB1 originale.": "Alignment not accepted — no usable reference region. Only the original AB1 trace is shown.",
   "Nessuna regione della reference utilizzabile per la visualizzazione.": "No usable reference region for display.",

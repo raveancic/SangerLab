@@ -155,3 +155,10 @@ main{padding-inline:clamp(26px,4vw,64px)}
 .compare-read-option.provisional:has(input:checked){border-color:#e99029;box-shadow:inset 3px 0 #e99029}
 .compare-track.provisional{border-top:2px solid #e99029}
 .compare-track.provisional h3{color:var(--danger)}
+
+/* Remove the active read from the in-memory workspace. */
+.active-read-control{display:flex;align-items:flex-end;gap:8px;min-width:0;flex-wrap:wrap}
+.active-read-control .field{flex:1 1 180px;min-width:0}
+.active-read-control select{width:100%;min-width:0}
+.button.remove-read{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;white-space:nowrap}
+.button.remove-read:hover:not(:disabled){background:var(--pink);color:#171717}

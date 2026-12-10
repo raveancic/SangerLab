@@ -61,7 +61,7 @@
         <div class="file-box"><div class="file-icon secondary">FA</div><div class="file-info"><h3 id="reference-name">rCRS_15990</h3><p id="reference-meta">16.569 posizioni · origine rCRS 15.990</p></div><label class="button file-button" for="fasta-file">Cambia FASTA</label><input id="fasta-file" class="file-input" type="file" accept=".fasta,.fa,.fna,.fas,.txt" aria-label="Carica reference FASTA"></div>
       </div>
       <div class="read-workspace" id="read-workspace" hidden>
-        <label class="field">Lettura attiva<select id="read-select"></select></label>
+        <div class="active-read-control"><label class="field">Lettura attiva<select id="read-select"></select></label><button id="remove-read" type="button" class="button remove-read" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg><span>Rimuovi lettura</span></button></div>
         <label class="field">Codice campione (facoltativo)<input id="sample-group" type="text" maxlength="80" autocomplete="off" placeholder="es. LM00"></label>
         <p class="small muted">Assegna lo stesso codice alle letture forward/reverse dello stesso campione. Ogni lettura mantiene trimming e allineamento indipendenti.</p>
       </div>

@@ -194,3 +194,9 @@ Validation: reconstructed the v1.0.8 HTML byte-for-byte before editing; checked 
 - `node --test tests/*.test.cjs`: 43/43 passed; new eligibility and bilingual warning tests. `node --check src/app.js` passed.
 - `python tests/ui_workspace.py /path/to/Example7.ab1`: passed in headless Chromium using three copies of the local example, including a rejected 10-base read, forced reverse orientation, and a 43-base low-quality prefix with 72.093% identity. Verified explicit selection of rejected reads, synchronized comparison with accepted reads, identical track horizontal geometry, five-base zoom, rCRS navigation, warning removal after deselection, English warning, and unchanged analysis objects. No page errors.
 - `python tests/ui_provisional.py /path/to/Example7.ab1`: passed. Physical mobile devices and the user's actual problematic read remain untested. No sample data distributed.
+
+## v1.1.5 — Remove a read from the workspace
+
+The active read can be removed after a confirmation (IT/EN). Only the in-memory read and its analysis are removed; the original AB1 is not changed. Selection and comparison membership are updated by entry identity, including duplicate filenames. The adjacent remaining read becomes active; when the last read is removed, read-specific results and the comparative view are cleared while the reference and user preferences remain unchanged. Removal is disabled during loading or alignment.
+
+Validation: `node --test tests/*.test.cjs` (44 passed); `python tests/ui_workspace.py /path/to/Example7.ab1` and `python tests/ui_remove_read.py /path/to/Example7.ab1` passed in Chromium. The removal test exercises cancellation, a rejected alignment included in comparison, duplicate filenames, preserving other analyses, clearing the last read, English localization, and reimporting the original AB1. No physical mobile-device test. Parser, alignment core and comparison engine unchanged.
