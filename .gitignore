@@ -5,6 +5,8 @@
 *_differences.tsv
 *_qualities.tsv
 *_trimmed.fasta
+*_edited.fasta
+*_edits.json
 *_alignment.fasta
 validation/
 private/

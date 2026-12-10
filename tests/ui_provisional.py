@@ -9,12 +9,12 @@ parser.add_argument('ab1', type=Path, help='Local Example7.ab1 fixture (not dist
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=shutil.which('chromium'), headless=True, args=['--no-sandbox'])
+    browser = p.chromium.launch(executable_path=shutil.which('chromium'), headless=True, args=['--no-sandbox','--disable-dev-shm-usage'])
     page = browser.new_page(viewport={'width': 1200, 'height': 1000})
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.set_content((root / 'index.html').read_text(), wait_until='load')
-    page.locator('#ab1-file').set_input_files(str(args.ab1))
+    page.locator('#ab1-file').set_input_files({'name':args.ab1.name,'mimeType':'application/octet-stream','buffer':args.ab1.read_bytes()})
     page.wait_for_function("() => !document.querySelector('#analyze').disabled")
     page.locator('#trim-start').fill('1')
     page.locator('#trim-end').fill('43')

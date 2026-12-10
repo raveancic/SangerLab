@@ -4,6 +4,7 @@
   const $ = id => document.getElementById(id);
   const Core = globalThis.SangerCore;
   const Parser = globalThis.SangerAbif;
+  const Review = globalThis.SangerReview;
   if(window.matchMedia('(max-width: 680px)').matches) $('view-count').value='30';
   const bundled = JSON.parse($('sanger-reference').textContent);
   const N = bundled.sequence.length;
@@ -134,7 +135,7 @@
     $('jump-coordinate').disabled=!ready||locked;
     for(const option of $('jump-coordinate').options)if(option.value!=='ab1')option.disabled=!hasTraceAlignment();
     if(!hasTraceAlignment())$('jump-coordinate').value='ab1';
-    syncJumpInput();
+    syncJumpInput();renderReview();
   }
   function invalidate() {
     state.run++;if(state.worker){state.worker.terminate();state.worker=null;}
@@ -188,7 +189,7 @@
         try{
           const bytes=await file.arrayBuffer(),parsed=Parser.parseAb1(bytes,file.name),hash=await sha256(bytes);
           const cutoff=Number($('cutoff').value),trim=parsed.qualities?Core.mottTrim(parsed.qualities,cutoff):{start:0,end:parsed.sequence.length,empty:false};
-          const entry={read:parsed,readHash:hash,fileSize:file.size,group:'',result:null,trimMethod:parsed.qualities?'Mott':'manuale',trimCutoff:cutoff,autoEmpty:trim.empty,viewStart:Math.max(0,trim.start-6),selected:null,alignmentPage:0,elapsed:null,analysisTrim:null,mapping:new Map(),controls:{'trim-start':String(trim.start+1),'trim-end':String(trim.end),cutoff:String(cutoff),orientation:'auto','view-count':$('view-count').value,'jump-coordinate':'ab1','jump-base':'1'}};
+          const entry={read:parsed,readHash:hash,fileSize:file.size,group:'',draft:Review.create(),result:null,trimMethod:parsed.qualities?'Mott':'manuale',trimCutoff:cutoff,autoEmpty:trim.empty,viewStart:Math.max(0,trim.start-6),selected:null,alignmentPage:0,elapsed:null,analysisTrim:null,mapping:new Map(),controls:{'trim-start':String(trim.start+1),'trim-end':String(trim.end),cutoff:String(cutoff),orientation:'auto','view-count':$('view-count').value,'jump-coordinate':'ab1','jump-base':'1'}};
           sessions.push(entry);added.push(entry);
         }catch(error){failures.push(file.name+': '+t(error.message));}
       }
@@ -200,7 +201,7 @@
     if(!activeSession||state.busy||loading||referenceLoading)return;
     const entry=activeSession,index=sessions.indexOf(entry);
     if(index<0)return;
-    if(!window.confirm(t('Rimuovere questa lettura dalla sessione? Il suo trimming e allineamento andranno persi. Il file AB1 originale non verrà modificato.')+'\n\n'+entry.read.fileName))return;
+    if(!window.confirm(t('Rimuovere questa lettura dalla sessione? Il suo trimming e allineamento andranno persi. Il file AB1 originale non verrà modificato.')+(entry.draft.history.length?'\n'+t('Anche le revisioni manuali di questa lettura andranno perse.'):'')+'\n\n'+entry.read.fileName))return;
     // Remove by entry identity, not filename: duplicate filenames are legal.
     sessions.splice(index,1);compareState.chosen.delete(entry);
     compareState.signature='';compareState.selected=null;
@@ -258,7 +259,10 @@
     const rejected=Boolean(state.result && !state.result.summary.accepted);
     $('trace-provisional').hidden=!rejected;
     text('trace-provisional',hasTraceAlignment()?'Allineamento non accettato — visualizzazione provvisoria. Coordinate e differenze sono ipotesi da verificare sui picchi, non varianti confermate.':'Allineamento non accettato — nessuna regione della reference utilizzabile. È mostrata solo la traccia AB1 originale.');
-    const canvas=$('trace-canvas'),rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+    const canvas=$('trace-canvas'),draft=activeSession?.draft;
+    const hasEdits=Boolean(state.result&&(draft?.bases.size||draft?.insertions.size)),dy=hasEdits?18:0;
+    canvas.parentElement.classList.toggle('has-manual-edits',hasEdits);
+    const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
     if(rect.width<1)return;
     canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
     const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);const w=rect.width,h=rect.height;ctx.clearRect(0,0,w,h);
@@ -272,7 +276,7 @@
     for(const b of ['A','C','G','T'])for(let i=Math.floor(sampleLo);i<=Math.ceil(sampleHi);i++){const value=read.channels[b][i];if(value>maximum)maximum=value;if(value<minimum)minimum=value;}
     // A fixed, contrasting reference lane makes the aligned bases unmistakable.
     ctx.fillStyle=palette.refLane;ctx.fillRect(0,33,w,19);
-    ctx.fillStyle=palette.sampleLane;ctx.fillRect(0,53,w,39);
+    ctx.fillStyle=palette.sampleLane;ctx.fillRect(0,53,w,39+dy);
     let trim={start:0,end:0};try{trim=region();}catch{}
     for(let i=lo;i<hi;i++) {
       const x1=x(i? (peaks[i-1]+peaks[i])/2:sampleLo),x2=x(i+1<peaks.length?(peaks[i]+peaks[i+1])/2:sampleHi);
@@ -287,9 +291,9 @@
     ctx.fillStyle=palette.ink;ctx.fillText(t('Campione'),4,65);
     if(aligned){ctx.font='bold 10px Arial';ctx.fillStyle=palette.marker;ctx.fillText(t('Differenze'),4,85);}
     if(!aligned){ctx.font='11px Arial';ctx.fillStyle=palette.refLabel;ctx.fillText(t(state.result?'Nessuna regione della reference utilizzabile per la visualizzazione.':'Premi Allinea alla rCRS per visualizzare le basi di riferimento'),left+5,47);}
-    ctx.strokeStyle=palette.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,241);ctx.lineTo(right,241);ctx.moveTo(left,314);ctx.lineTo(right,314);ctx.stroke();
-    const y=value=>239-(value-minimum)/(maximum-minimum)*144;
-    ctx.save();ctx.beginPath();ctx.rect(left,92,width,152);ctx.clip();
+    ctx.strokeStyle=palette.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,241+dy);ctx.lineTo(right,241+dy);ctx.moveTo(left,314+dy);ctx.lineTo(right,314+dy);ctx.stroke();
+    const y=value=>239+dy-(value-minimum)/(maximum-minimum)*144;
+    ctx.save();ctx.beginPath();ctx.rect(left,92+dy,width,152);ctx.clip();
     for(const b of ['G','C','A','T']){
       // Complement the dye channel and mirror its x-axis, not just the labels.
       const channel=read.channels[reverse?Core.reverseComplement(b):b];
@@ -298,8 +302,8 @@
     }
     ctx.restore();
     const qmax=Math.max(60,...(read.qualities||[]));
-    ctx.setLineDash([3,3]);ctx.strokeStyle=palette.qLine;ctx.beginPath();ctx.moveTo(left,314-20/qmax*50);ctx.lineTo(right,314-20/qmax*50);ctx.stroke();ctx.setLineDash([]);
-    ctx.textAlign='left';ctx.font='8px system-ui';ctx.fillStyle=palette.label;ctx.fillText('Q20',2,314-20/qmax*50+3);
+    ctx.setLineDash([3,3]);ctx.strokeStyle=palette.qLine;ctx.beginPath();ctx.moveTo(left,314+dy-20/qmax*50);ctx.lineTo(right,314+dy-20/qmax*50);ctx.stroke();ctx.setLineDash([]);
+    ctx.textAlign='left';ctx.font='8px system-ui';ctx.fillStyle=palette.label;ctx.fillText('Q20',2,314+dy-20/qmax*50+3);
     for(let i=lo;i<hi;i++){
       const px=x(peaks[i]),base=reverse?Core.reverseComplement(read.sequence[i]):read.sequence[i],q=read.qualities?.[i],mapped=state.mapping.get(i);
       ctx.textAlign='center';ctx.font='8px system-ui';ctx.fillStyle=palette.label;
@@ -314,7 +318,7 @@
           ctx.fillText(mapped.op==='?'?'?':'*',px,88);
         }
       }
-      if(q!==undefined&&q!==null){const bw=Math.max(2,Math.min(12,width/(hi-lo)*.65));ctx.fillStyle=q<20?palette.qLow:palette.qHigh;ctx.fillRect(px-bw/2,314-q/qmax*50,bw,q/qmax*50);if(hi-lo<=50&&(width/(hi-lo)>12||i%5===0)){ctx.fillStyle=palette.label;ctx.font='8px system-ui';ctx.fillText(String(q),px,261);}}
+      if(q!==undefined&&q!==null){const bw=Math.max(2,Math.min(12,width/(hi-lo)*.65));ctx.fillStyle=q<20?palette.qLow:palette.qHigh;ctx.fillRect(px-bw/2,314+dy-q/qmax*50,bw,q/qmax*50);if(hi-lo<=50&&(width/(hi-lo)>12||i%5===0)){ctx.fillStyle=palette.label;ctx.font='8px system-ui';ctx.fillText(String(q),px,261+dy);}}
     }
     // A deletion has no AB1 peak. Mark the boundary, not a neighboring base.
     if(aligned){
@@ -331,15 +335,92 @@
       }
     }
     text('trace-alignment-note',aligned?(reverse?'Cromatogramma e campione in reverse complement, nel verso rCRS. Le posizioni AB1 originali decrescono.':'Cromatogramma e campione nel verso rCRS (forward).')+' Riga Reference = basi rCRS allineate; · = base AB1 non allineata; − = gap nella reference. * = differenza candidata (sostituzione o indel); ? = base ambigua; D = delezione tra picchi (dettagli nella tabella allineamento).':state.result?'Nessuna regione della reference utilizzabile per la visualizzazione.':'Reference e campione allineato disponibili dopo l’allineamento.');
+    // Edited calls are a separate annotation lane: the original trace and labels remain untouched.
+    if(hasEdits){
+        ctx.font='bold 10px ui-monospace,monospace';ctx.fillStyle=palette.qLow;ctx.textAlign='left';ctx.fillText('Edit',4,103);ctx.textAlign='center';
+        for(let i=lo;i<hi;i++){
+          if(i<trim.start||i>=trim.end)continue;
+          if(draft.bases.has(i))ctx.fillText(Review.orient(draft.bases.get(i),reverse)||'−',x(peaks[i]),103);
+          if(i>lo&&i>trim.start&&draft.insertions.has(i)){
+            const inserted=Review.orient(draft.insertions.get(i),reverse),px=(x(peaks[i-1])+x(peaks[i]))/2;
+            ctx.fillText('+'+(hi-lo<=15&&inserted.length<=3?inserted:inserted.length),px,103);
+          }
+        }
+    }
     plotGeometry={left,right,sampleLo,sampleHi,lo,hi,width,reverse};
   }
+  let reviewContext=null;
+  function reviewPreview(){
+    if(!state.result||!activeSession||!state.analysisTrim)return null;
+    return Review.preview(activeSession.draft,state.read.sequence,state.analysisTrim,state.result.orientation==='reverse');
+  }
+  function renderReview(force=false){
+    const draft=activeSession?.draft,preview=reviewPreview(),panel=$('manual-review');
+    panel.hidden=!draft||(!state.result&&!draft.history.length);
+    $('review-result-note').hidden=!preview?.edits.length;
+    $('export-edited-result').hidden=!preview?.edits.length;
+    $('export-edited-result').disabled=!preview?.sequence.length;
+    if(panel.hidden){reviewContext=null;return;}
+    const i=state.selected,trim=state.analysisTrim,reverse=traceReversed(),action=$('review-action').value;
+    const ready=!!preview&&!state.busy&&!loading&&!referenceLoading;
+    const selected=ready&&i!==null&&i>=trim.start&&i<trim.end;
+    const isInsertion=action==='before'||action==='after';
+    const b=selected&&isInsertion?Review.boundary(i,action,reverse):null;
+    const valid=selected&&(!isInsertion||(b>trim.start&&b<trim.end));
+    $('review-action').disabled=!selected;
+    $('review-value').disabled=!valid||action==='delete'||action==='restore';
+    $('review-apply').disabled=!valid;
+    $('review-undo').disabled=!ready||!draft.history.length;
+    $('review-reset').disabled=!ready||!draft.history.length;
+    $('export-edited').disabled=!ready||!preview?.sequence.length||!preview.edits.length;
+    $('export-edits').disabled=!ready||!draft.history.length;
+    text('review-count',preview?`${preview.edits.length} ${preview.edits.length===1?'modifica':'modifiche'} · ${preview.sequence.length} bp`:'Revisione conservata');
+    $('review-preview').value=preview?wrap(preview.sequence):'';
+    if(!preview)text('review-selection','Riallinea la lettura per visualizzare ed esportare la revisione conservata.');
+    else if(!selected)text('review-selection','Seleziona un picco all’interno del trimming.');
+    else{
+      const original=Review.orient(state.read.sequence[i],reverse),corrected=Review.orient(draft.bases.has(i)?draft.bases.get(i):state.read.sequence[i],reverse)||'−';
+      const m=state.mapping.get(i);
+      setText($('review-selection'),`AB1 ${i+1}${m?.rcrsPos!=null?' · rCRS '+m.rcrsPos:''} · ${original} → ${corrected}`,false);
+    }
+    text('review-hint',isInsertion?(valid?'Sequenza nel verso visualizzato; lascia vuoto per rimuovere un inserimento manuale.':'Inserimento possibile solo tra due basi conservate.'):action==='replace'?'Una base DNA IUPAC (N se incerta).':'');
+    const changed=force||!reviewContext||reviewContext.entry!==activeSession||reviewContext.i!==i||reviewContext.action!==action||reviewContext.reverse!==reverse||reviewContext.result!==state.result;
+    if(changed){
+      $('review-value').value=selected?(isInsertion?Review.orient(draft.insertions.get(b)||'',reverse):action==='replace'?Review.orient(draft.bases.has(i)?draft.bases.get(i):state.read.sequence[i],reverse):''):'';
+      text('review-feedback','');
+    }
+    reviewContext={entry:activeSession,i,action,reverse,result:state.result};
+    if(preview?.excludedEditCount)text('review-count',`${preview.edits.length} ${preview.edits.length===1?'modifica':'modifiche'} · ${preview.sequence.length} bp · ${preview.excludedEditCount} fuori trimming`);
+    if(preview&&!preview.sequence.length)text('review-feedback','Sequenza revisionata vuota: esportazione FASTA non disponibile.');
+  }
+  function redrawReview(){drawTrace();renderInspector();renderReview(true);}
+  function applyReview(){
+    if($('review-apply').disabled)return;
+    try{
+      const changed=Review.change(activeSession.draft,state.read.sequence,state.analysisTrim,state.selected,$('review-action').value,$('review-value').value,traceReversed());
+      redrawReview();text('review-feedback',changed?'Modifica applicata alla sequenza revisionata.':'Nessuna modifica.');
+    }catch(error){text('review-feedback',error.message);}
+  }
+  function exportReview(kind){
+    const preview=reviewPreview();if(!preview)return;
+    const name=cleanName(state.read.fileName),r=state.result,trim=state.analysisTrim;
+    if(kind==='fasta'&&preview.sequence.length&&preview.edits.length){
+      const label=`${name}_edited trim_AB1=${trim.start+1}-${trim.end} orientation=${r.orientation} manual_edits=${preview.edits.length} original_alignment_accepted=${r.summary.accepted} edited_alignment=not_recomputed`;
+      download(name+'_edited.fasta','>'+label+'\n'+wrap(preview.sequence)+'\n');
+    }else if(kind==='log'){
+      const all=Review.preview(activeSession.draft,state.read.sequence,{start:0,end:state.read.sequence.length});
+      download(name+'_edits.json',JSON.stringify({tool:'SangerLab',version:'1.2.0',inputFile:state.read.fileName,inputSha256:state.readHash,trimAB1:[trim.start+1,trim.end],exportOrientation:r.orientation,originalAlignmentAccepted:r.summary.accepted,editedAlignmentRecomputed:false,coordinateConvention:'Original AB1 one-based positions; insertion between two one-based AB1 positions. Alleles in original AB1 orientation. No Phred assigned to manually edited calls.',edits:preview.edits,allSessionEdits:all.edits,excludedEditCount:preview.excludedEditCount,editedSequence:preview.sequence},null,2)+'\n','application/json');
+    }
+  }
   function renderInspector() {
+    renderReview();
     renderPairReview();
     const box=$('base-inspector');
     if(!state.read||state.selected===null){box.replaceChildren(element('span','Seleziona una base nel cromatogramma. Le barre inferiori rappresentano i Phred score originali; la linea tratteggiata indica Q20.','muted'));return;}
     const i=state.selected,read=state.read,q=read.qualities?.[i],c=hasTraceAlignment()?state.mapping.get(i):null;
     const shown=traceReversed()?Core.reverseComplement(read.sequence[i]):read.sequence[i];
     const fields=[['Base visualizzata',shown],['Posizione AB1',String(i+1)],['Phred originale',q===undefined?'assente':'Q'+q],['P(errore) nominale',q===undefined?'—':(100*Math.pow(10,-q/10)).toLocaleString(locale(),{maximumSignificantDigits:3})+'%'],['Posizione rCRS',c?(c.rcrsPos===null?'inserzione':String(c.rcrsPos)):'non allineata'],['Posizione FASTA',c?(c.fastaPos===null?'inserzione':String(c.fastaPos)):'—']];
+    if(state.result&&activeSession?.draft.bases.has(i))fields.push(['Base revisionata',Review.orient(activeSession.draft.bases.get(i),traceReversed())||'−']);
     if(c&&hasTraceAlignment())fields.push(['Base reference (rCRS)',c.refBase],['Campione nel verso rCRS',c.readBase]);
     box.replaceChildren();fields.forEach(([label,value],index)=>{const item=element('div',undefined,'inspect-item');item.append(element('small',label));const strong=element('strong',value,index===0?'base-large':'');if(index===0)strong.style.color=colors[shown]||palette.amb;item.append(strong);box.append(item);});
     if(state.result&&!state.result.summary.accepted&&hasTraceAlignment())box.append(element('span','Coordinate e confronto con la reference provvisori.','small check-fail'));
@@ -603,7 +684,13 @@
       const q=element('td',v.quality===null?(v.flankQuality===null?'—':'fianchi ≥ '+v.flankQuality):String(v.quality),v.lowQuality?'low-quality':'');tr.append(q);
       let note=v.type==='SNP'?(v.quality<20?'Qualità bassa · rivedere':v.quality<30?'Q20–29 · rivedere':'Candidata · verificare il picco'):v.type==='AMBIGUOUS'?'Base ambigua · non risolta':v.placementAmbiguous?'Ripetizione · posizione non univoca':'Indel · rappresentazione non normalizzata';
       if(v.type==='INS')note+='; coordinate fra le due ancore';if(v.type==='DEL')note+='; Q dei fianchi';
-      tr.append(element('td',note,'note-cell'));const action=element('td');const index=variantIndex(v);if(index!==null){const button=element('button','Vedi picco','button small-button');button.addEventListener('click',()=>{jumpToRead(index);$('trace-title').scrollIntoView({behavior:'smooth',block:'start'});});action.append(button);}else action.textContent='—';tr.append(action);body.append(tr);
+      tr.append(element('td',note,'note-cell'));const action=element('td');const index=variantIndex(v);if(index!==null){const button=element('button','Vedi picco','button small-button');button.addEventListener('click',()=>{jumpToRead(index);$('trace-title').scrollIntoView({behavior:'smooth',block:'start'});});action.append(button);}else action.textContent='—';
+      if(v.type==='DEL'&&hasTraceAlignment()){
+        const cols=state.result.columns,j=cols.findIndex(c=>c.op==='D'&&c.rcrsPos===v.positions[0]);
+        const left=j>0?cols[j-1]?.readIndex0:null,right=j>=0?cols[j+v.positions.length]?.readIndex0:null;
+        if(left!=null&&right!=null&&Math.abs(left-right)===1){const edit=element('button','Revisiona gap','button small-button');edit.addEventListener('click',()=>{jumpToRead(left);$('review-action').value='after';renderReview(true);$('manual-review').scrollIntoView({behavior:'smooth',block:'center'});$('review-value').focus({preventScroll:true});});action.append(edit);}
+      }
+      tr.append(action);body.append(tr);
     }
   }
   function renderAlignment() {
@@ -630,7 +717,7 @@
   const cell=value=>String(value??'').replace(/[\t\r\n]/g,' ');
   const tsv=rows=>rows.map(row=>row.map(cell).join('\t')).join('\n')+'\n';
   function report() {
-    return {tool:'SangerLab',version:'1.1.5',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
+    return {tool:'SangerLab',version:'1.2.0',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
   }
   function exportResults(kind) {
     if(!state.result)return;const name=cleanName(state.read.fileName),r=state.result,s=r.summary,trim=state.analysisTrim;
@@ -649,6 +736,14 @@
     }
     if(kind==='report')download(name+'_report.json',JSON.stringify(report(),null,2)+'\n','application/json');
   }
+  $('review-action').addEventListener('change',()=>renderReview(true));
+  $('review-apply').addEventListener('click',applyReview);
+  $('review-value').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyReview();}});
+  $('review-undo').addEventListener('click',()=>{if(!$('review-undo').disabled&&Review.undo(activeSession.draft)){redrawReview();text('review-feedback','Ultima modifica annullata.');}});
+  $('review-reset').addEventListener('click',()=>{if(!$('review-reset').disabled&&window.confirm(t('Ripristinare tutte le chiamate originali di questa lettura?'))){Review.clear(activeSession.draft);redrawReview();text('review-feedback','Chiamate originali ripristinate.');}});
+  $('export-edited').addEventListener('click',()=>exportReview('fasta'));
+  $('export-edited-result').addEventListener('click',()=>exportReview('fasta'));
+  $('export-edits').addEventListener('click',()=>exportReview('log'));
   $('ab1-file').addEventListener('change',event=>{const files=Array.from(event.target.files);event.target.value='';loadReads(files);});
   for(const id of readSelectors)$(id).addEventListener('change',event=>{if(!loading&&!state.busy&&!referenceLoading)restoreSession(sessions[Number(event.target.value)]);});
   $('remove-read').addEventListener('click',removeActiveRead);

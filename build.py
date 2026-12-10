@@ -19,6 +19,7 @@ def main():
         'ABIF': (source / 'abif.js').read_text(),
         'I18N': (source / 'i18n.js').read_text(),
         'COMPARE': (source / 'compare.js').read_text(),
+        'REVIEW': (source / 'review.js').read_text(),
         'APP': (source / 'app.js').read_text(),
     }
     for name, value in pieces.items():

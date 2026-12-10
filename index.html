@@ -197,6 +197,14 @@ main{padding-inline:clamp(26px,4vw,64px)}
 .active-read-control select{width:100%;min-width:0}
 .button.remove-read{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;white-space:nowrap}
 .button.remove-read:hover:not(:disabled){background:var(--pink);color:#171717}
+
+/* Non-destructive manual review of original AB1 calls. */
+.manual-review{margin:14px 0;padding:14px;border:2px solid var(--edge);border-radius:5px;background:var(--surface)}
+.manual-review[hidden]{display:none}.review-head,.review-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.review-head{justify-content:space-between}.review-head h3{margin:0}.review-controls{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px;align-items:start;margin:10px 0}.review-controls .button{align-self:start;margin-top:24px}.review-actions{margin:9px 0}.manual-review textarea{width:100%;resize:vertical;min-height:84px;font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap;padding:9px;background:var(--surface);color:var(--ink);border:2px solid var(--edge)}.manual-review #review-feedback:empty{display:none}.manual-review #review-selection{overflow-wrap:anywhere}.review-controls input{min-width:0;width:100%}.review-controls select{min-width:0;width:100%}@media(max-width:680px){.review-controls{grid-template-columns:minmax(0,1fr)}.review-controls .button{margin-top:0}.review-actions .button{flex:1 1 auto}}
+
+.trace-card .canvas-wrap.has-manual-edits,.trace-card .canvas-wrap.has-manual-edits canvas{height:348px}
+
+.review-controls #review-value{min-height:44px;padding:8px 10px;border:2px solid var(--edge);border-radius:4px;background:var(--surface);color:var(--ink);font:700 15px ui-monospace,monospace;text-transform:uppercase}
 </style>
 </head>
 <body>
@@ -277,11 +285,27 @@ main{padding-inline:clamp(26px,4vw,64px)}
       <p class="trace-gesture-hint">Scorri direttamente sul cromatogramma: due dita sul trackpad, trascinamento con il mouse o swipe orizzontale. Clicca o tocca una base per ispezionarla. Usa due dita per lo zoom sul touchscreen.</p>
       <label class="slider-label" for="trace-slider">Scorri lungo la lettura<span id="slider-position"></span></label><input id="trace-slider" type="range" min="0" max="1" value="0" disabled aria-label="Posizione della finestra del cromatogramma">
       <div id="base-inspector" class="inspector"><span class="muted">Seleziona una base nel cromatogramma. Le barre inferiori rappresentano i Phred score originali; la linea tratteggiata indica Q20.</span></div>
+      <section id="manual-review" class="manual-review" aria-labelledby="review-title" hidden>
+        <div class="review-head"><h3 id="review-title">Revisione manuale della sequenza</h3><span id="review-count" class="pill"></span></div>
+        <p class="small muted">Seleziona un picco e correggi la chiamata solo se il cromatogramma lo giustifica. Non correggere una variante soltanto perché differisce dalla reference.</p>
+        <p class="small muted">Riga Edit in arancione: nuova base, − = base rimossa, + = inserimento manuale tra due picchi.</p>
+        <p id="review-selection" class="small" role="status"></p>
+        <div class="review-controls">
+          <label class="field">Azione<select id="review-action"><option value="replace">Sostituisci base</option><option value="delete">Elimina base chiamata</option><option value="before">Inserisci prima del picco</option><option value="after">Inserisci dopo il picco</option><option value="restore">Ripristina base originale</option></select></label>
+          <label class="field">Base / sequenza<input id="review-value" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="100" placeholder="A, C, G, T, N…"><span id="review-hint"></span></label>
+          <button id="review-apply" type="button" class="button primary">Applica modifica</button>
+        </div>
+        <p id="review-feedback" class="small" role="status" aria-live="polite"></p>
+        <div class="review-actions"><button id="review-undo" type="button" class="button">Annulla ultima modifica</button><button id="review-reset" type="button" class="button quiet">Ripristina tutte le basi</button></div>
+        <label class="field">Anteprima sequenza revisionata<textarea id="review-preview" rows="4" readonly spellcheck="false" wrap="soft"></textarea></label>
+        <div class="review-actions"><button id="export-edited" type="button" class="button primary">Scarica FASTA revisionato</button><button id="export-edits" type="button" class="button">Registro modifiche JSON</button></div>
+        <p class="method-note">Le modifiche sono separate dalle chiamate AB1. Picchi, Phred, allineamento e differenze originali restano invariati. Il FASTA revisionato non è riallineato né validato automaticamente. Le basi aggiunte non hanno un picco o un Phred assegnato.</p>
+      </section>
       <div id="pair-review" class="pair-review" hidden></div><p id="trace-alignment-note" class="small muted" aria-live="polite">Reference e campione allineato disponibili dopo l’allineamento.</p><div class="trace-foot"><span>Traccia nel verso rCRS dopo un allineamento utilizzabile per la visualizzazione; prima, nel verso originale AB1. Gli allineamenti non accettati sono provvisori.</span><span>Zone grigie = escluse dal trimming · Q &lt; 20 = qualità bassa</span></div>
     </section>
 
     <section id="comparison-card" class="card comparison-card" hidden aria-labelledby="comparison-title">
-      <div class="section-head"><div><h2 id="comparison-title">Confronto cromatogrammi</h2><p class="small muted">Confronta letture dello stesso campione o di campioni diversi, nel verso rCRS.</p></div></div>
+      <div class="section-head"><div><h2 id="comparison-title">Confronto cromatogrammi</h2><p class="small muted">Confronta letture dello stesso campione o di campioni diversi, nel verso rCRS.</p><p class="small muted">Il confronto mostra sempre le chiamate AB1 originali, non le sequenze revisionate.</p></div></div>
       <div class="compare-picker">
         <div class="compare-picker-head"><div><h3>Seleziona le letture da confrontare</h3><p class="small muted">Sono selezionabili le letture con coordinate rCRS utilizzabili, anche se non accettate. Seleziona manualmente le letture rifiutate per il confronto provvisorio. La selezione è indipendente dalla lettura attiva.</p></div><div class="compare-actions"><button id="compare-all" class="button small-button">Seleziona tutte</button><button id="compare-none" class="button small-button">Deseleziona tutte</button></div></div>
         <div id="comparison-reads" class="comparison-reads"></div>
@@ -307,12 +331,12 @@ main{padding-inline:clamp(26px,4vw,64px)}
     <section class="card results-card" aria-labelledby="results-title"><div class="section-head"><div><p class="eyebrow">03</p><h2 id="results-title">Allineamento e differenze</h2></div><span id="alignment-state" class="pill">Da allineare</span></div>
       <div class="section-read-picker" id="result-read-picker" hidden><label class="field">Lettura visualizzata<select id="result-read-select"></select></label></div>
       <div id="result-empty" class="result-empty">Dopo il controllo del trimming, premi <strong>Allinea alla rCRS</strong>. Il programma cerca entrambe le orientazioni su una reference circolare.</div>
-      <div id="result-content" hidden>
+      <div id="result-content" hidden><p id="review-result-note" class="trace-provisional" hidden>Revisione manuale presente. Questi risultati e il confronto si riferiscono alle chiamate AB1 originali, non al FASTA revisionato.</p>
         <div id="alignment-summary" class="alignment-summary"></div><div id="alignment-diagnostics" class="alignment-diagnostics" hidden></div><div id="result-warnings" class="result-warnings"></div>
         <div class="results-tabs" role="tablist" aria-label="Risultati"><button id="tab-variants" class="tab active" role="tab" aria-selected="true" aria-controls="variants-panel">Differenze <span id="variant-count">0</span></button><button id="tab-alignment" class="tab" role="tab" aria-selected="false" aria-controls="alignment-panel">Allineamento base per base</button></div>
         <div id="variants-panel" role="tabpanel" aria-labelledby="tab-variants"><p class="small muted">Differenze candidate rispetto alla reference. Tocca «Vedi picco» per tornare alla traccia. La qualità è quella della chiamata nel file, non una probabilità di variante.</p><div class="table-scroll"><table id="variants-table"><thead><tr><th>Tipo</th><th>rCRS</th><th>FASTA</th><th>Ref → lettura</th><th>Q</th><th>Valutazione</th><th>Traccia</th></tr></thead><tbody id="variants-body"></tbody></table></div><div id="no-variants" class="no-variants" hidden>Nessuna differenza nel segmento allineato.</div></div>
         <div id="alignment-panel" role="tabpanel" aria-labelledby="tab-alignment" hidden><div class="alignment-nav"><button id="align-prev" class="button">← Precedenti</button><span id="align-range" class="small"></span><button id="align-next" class="button">Successive →</button></div><p class="small muted">Scorri orizzontalmente se necessario. Le celle viola indicano differenze; quelle tratteggiate, qualità bassa. «+» = inserzione nella lettura; «−» = gap.</p><div class="table-scroll alignment-scroll" id="alignment-grid"></div></div>
-        <div class="export-row"><span class="eyebrow">ESPORTA</span><button id="export-fasta" class="button">Lettura FASTA</button><button id="export-alignment" class="button">Allineamento FASTA</button><button id="export-variants" class="button">Differenze TSV</button><button id="export-quality" class="button">Qualità TSV</button><button id="export-report" class="button">Report JSON</button></div>
+        <div class="export-row"><span class="eyebrow">ESPORTA</span><button id="export-fasta" class="button">Lettura FASTA originale</button><button id="export-edited-result" class="button primary" hidden>FASTA revisionato</button><button id="export-alignment" class="button">Allineamento FASTA</button><button id="export-variants" class="button">Differenze TSV</button><button id="export-quality" class="button">Qualità TSV</button><button id="export-report" class="button">Report JSON</button></div>
         <p class="method-note">Il FASTA contiene la lettura rifilata nell'orientamento della reference. Non è un consenso di più letture. Le regioni senza dati non vengono riempite con basi della reference.</p>
       </div>
     </section>
@@ -847,6 +871,47 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
 (function () {
   "use strict";
   const messages = {
+  "Riga Edit in arancione: nuova base, − = base rimossa, + = inserimento manuale tra due picchi.": "Orange Edit row: new base, − = removed call, + = manual insertion between two peaks.",
+  "Revisione manuale della sequenza": "Manual sequence review",
+  "Seleziona un picco e correggi la chiamata solo se il cromatogramma lo giustifica. Non correggere una variante soltanto perché differisce dalla reference.": "Select a peak and correct the call only when supported by the chromatogram. Do not correct a variant solely because it differs from the reference.",
+  "Azione": "Action",
+  "Sostituisci base": "Replace base",
+  "Elimina base chiamata": "Remove called base",
+  "Inserisci prima del picco": "Insert before peak",
+  "Inserisci dopo il picco": "Insert after peak",
+  "Ripristina base originale": "Restore original base",
+  "Base / sequenza": "Base / sequence",
+  "Applica modifica": "Apply edit",
+  "Annulla ultima modifica": "Undo last edit",
+  "Ripristina tutte le basi": "Restore all bases",
+  "Anteprima sequenza revisionata": "Reviewed sequence preview",
+  "Scarica FASTA revisionato": "Download reviewed FASTA",
+  "Registro modifiche JSON": "Edit log JSON",
+  "Le modifiche sono separate dalle chiamate AB1. Picchi, Phred, allineamento e differenze originali restano invariati. Il FASTA revisionato non è riallineato né validato automaticamente. Le basi aggiunte non hanno un picco o un Phred assegnato.": "Edits are separate from AB1 calls. Original peaks, Phred scores, alignment and differences remain unchanged. The reviewed FASTA is not automatically realigned or validated. Inserted bases have no assigned peak or Phred score.",
+  "Lettura FASTA originale": "Original read FASTA",
+  "FASTA revisionato": "Reviewed FASTA",
+  "Revisione manuale presente. Questi risultati e il confronto si riferiscono alle chiamate AB1 originali, non al FASTA revisionato.": "Manual edits present. These results and the comparison refer to original AB1 calls, not the reviewed FASTA.",
+  "Il confronto mostra sempre le chiamate AB1 originali, non le sequenze revisionate.": "Comparison always shows original AB1 calls, not reviewed sequences.",
+  "Revisione conservata": "Review retained",
+  "Riallinea la lettura per visualizzare ed esportare la revisione conservata.": "Realign the read to view and export the retained edits.",
+  "Seleziona un picco all’interno del trimming.": "Select a peak within the retained trim.",
+  "Sequenza nel verso visualizzato; lascia vuoto per rimuovere un inserimento manuale.": "Sequence in the displayed orientation; leave empty to remove a manual insertion.",
+  "Inserimento possibile solo tra due basi conservate.": "Insertion is possible only between two retained bases.",
+  "Una base DNA IUPAC (N se incerta).": "One IUPAC DNA base (N if uncertain).",
+  "Sequenza revisionata vuota: esportazione FASTA non disponibile.": "Reviewed sequence is empty: FASTA export unavailable.",
+  "Modifica applicata alla sequenza revisionata.": "Edit applied to the reviewed sequence.",
+  "Nessuna modifica.": "No change.",
+  "Ultima modifica annullata.": "Last edit undone.",
+  "Ripristinare tutte le chiamate originali di questa lettura?": "Restore all original calls for this read?",
+  "Chiamate originali ripristinate.": "Original calls restored.",
+  "Anche le revisioni manuali di questa lettura andranno perse.": "Manual edits for this read will also be lost.",
+  "Base revisionata": "Reviewed base",
+  "Seleziona una base conservata nel trimming.": "Select a base retained by trimming.",
+  "Inserisci una sola base DNA IUPAC.": "Enter a single IUPAC DNA base.",
+  "Inserisci fino a 100 basi DNA IUPAC, senza spazi o gap.": "Enter up to 100 IUPAC DNA bases, without spaces or gaps.",
+  "Azione di revisione non valida.": "Invalid review action.",
+  "Revisiona gap": "Review gap",
+
   "Rimuovi lettura": "Remove read",
   "Rimuovere questa lettura dalla sessione? Il suo trimming e allineamento andranno persi. Il file AB1 originale non verrà modificato.": "Remove this read from the session? Its trimming and alignment will be lost. The original AB1 file will not be modified.",
   "Lettura rimossa. Nessun cromatogramma caricato. Puoi aprire altri file AB1.": "Read removed. No chromatograms loaded. You can open more AB1 files.",
@@ -1182,6 +1247,10 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
 
   const grouped = value => String(value).replace(/(?<=\d)\.(?=\d{3}(?:\D|$))/g, ',');
   const patterns = [
+    [/^(1) modifica · (\d+) bp · (\d+) fuori trimming$/, '$1 edit · $2 bp · $3 outside trim'],
+    [/^(1) modifica · (\d+) bp$/, '$1 edit · $2 bp'],
+    [/^(\d+) modifiche · (\d+) bp · (\d+) fuori trimming$/, '$1 edits · $2 bp · $3 outside trim'],
+    [/^(\d+) modifiche · (\d+) bp$/, '$1 edits · $2 bp'],
     [/^(\d+) di (\d+) letture idonee selezionate · (\d+) caricate$/, '$1 of $2 eligible reads selected · $3 loaded'],
     [/^Posizione rCRS: (\d+)$/,'rCRS position: $1'],
     [/^Trimming non valido: indica prima e ultima base, incluse, fra 1 e (\d+)\.$/, 'Invalid trimming: enter first and last bases, inclusive, between 1 and $1.'],
@@ -1233,6 +1302,57 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   globalThis.SangerI18n={translate};
 })();
 </script>
+  <script>/* Manual review layer: original AB1 coordinates, no synthetic peaks or qualities. MIT. */
+(function(root){
+  'use strict';
+  const Core=root.SangerCore || (typeof require==='function'?require('./core.js'):null);
+  const DNA=/^[ACGTRYSWKMBDHVN]*$/;
+  const create=()=>({bases:new Map(),insertions:new Map(),history:[]});
+  const orient=(sequence,reverse)=>reverse&&sequence?Core.reverseComplement(sequence):sequence;
+  // Boundary b is between original zero-based indices b-1 and b.
+  const boundary=(index,side,reverse)=>index+((side==='after')!==reverse?1:0);
+  function validIndex(i,lo,hi){return Number.isInteger(i)&&i>=lo&&i<hi;}
+  function change(draft,original,trim,index,action,value,reverse=false){
+    if(!validIndex(index,trim.start,trim.end))throw Error('Seleziona una base conservata nel trimming.');
+    let target='bases',key=index,next;
+    const input=String(value??'').trim().toUpperCase();
+    if(action==='replace'){
+      if(input.length!==1||!DNA.test(input))throw Error('Inserisci una sola base DNA IUPAC.');
+      next=orient(input,reverse);if(next===original[index])next=undefined;
+    }else if(action==='delete')next='';
+    else if(action==='restore')next=undefined;
+    else if(action==='before'||action==='after'){
+      target='insertions';key=boundary(index,action,reverse);
+      if(!validIndex(key,trim.start+1,trim.end))throw Error('Inserimento possibile solo tra due basi conservate.');
+      if(input.length>100||!DNA.test(input))throw Error('Inserisci fino a 100 basi DNA IUPAC, senza spazi o gap.');
+      next=orient(input,reverse)||undefined;
+    }else throw Error('Azione di revisione non valida.');
+    const map=draft[target],previous=map.get(key);
+    if(previous===next)return false;
+    if(next===undefined)map.delete(key);else map.set(key,next);
+    draft.history.push({target,key,previous,next});return true;
+  }
+  function undo(draft){const op=draft.history.pop();if(!op)return false;
+    if(op.previous===undefined)draft[op.target].delete(op.key);else draft[op.target].set(op.key,op.previous);return true;}
+  function clear(draft){draft.bases.clear();draft.insertions.clear();draft.history.length=0;}
+  function preview(draft,original,trim,reverse=false){
+    let sequence='';const edits=[];
+    for(let i=trim.start;i<trim.end;i++){
+      if(i>trim.start&&draft.insertions.has(i)){
+        const inserted=draft.insertions.get(i);sequence+=inserted;
+        edits.push({type:'insertion',betweenAB1:[i,i+1],original:'',edited:inserted,editedPhred:null});
+      }
+      if(draft.bases.has(i)){
+        const base=draft.bases.get(i);sequence+=base;
+        edits.push({type:base?'substitution':'deletion',positionAB1:i+1,original:original[i],edited:base,editedPhred:null});
+      }else sequence+=original[i];
+    }
+    return {sequence:orient(sequence,reverse),edits,excludedEditCount:draft.bases.size+draft.insertions.size-edits.length};
+  }
+  const api={create,orient,boundary,change,undo,clear,preview};
+  root.SangerReview=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+})(globalThis);
+</script>
   <script>/* Reference-coordinate projection for comparative display only. MIT. */
 (function(root){
   'use strict';
@@ -1282,6 +1402,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   const $ = id => document.getElementById(id);
   const Core = globalThis.SangerCore;
   const Parser = globalThis.SangerAbif;
+  const Review = globalThis.SangerReview;
   if(window.matchMedia('(max-width: 680px)').matches) $('view-count').value='30';
   const bundled = JSON.parse($('sanger-reference').textContent);
   const N = bundled.sequence.length;
@@ -1412,7 +1533,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     $('jump-coordinate').disabled=!ready||locked;
     for(const option of $('jump-coordinate').options)if(option.value!=='ab1')option.disabled=!hasTraceAlignment();
     if(!hasTraceAlignment())$('jump-coordinate').value='ab1';
-    syncJumpInput();
+    syncJumpInput();renderReview();
   }
   function invalidate() {
     state.run++;if(state.worker){state.worker.terminate();state.worker=null;}
@@ -1466,7 +1587,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
         try{
           const bytes=await file.arrayBuffer(),parsed=Parser.parseAb1(bytes,file.name),hash=await sha256(bytes);
           const cutoff=Number($('cutoff').value),trim=parsed.qualities?Core.mottTrim(parsed.qualities,cutoff):{start:0,end:parsed.sequence.length,empty:false};
-          const entry={read:parsed,readHash:hash,fileSize:file.size,group:'',result:null,trimMethod:parsed.qualities?'Mott':'manuale',trimCutoff:cutoff,autoEmpty:trim.empty,viewStart:Math.max(0,trim.start-6),selected:null,alignmentPage:0,elapsed:null,analysisTrim:null,mapping:new Map(),controls:{'trim-start':String(trim.start+1),'trim-end':String(trim.end),cutoff:String(cutoff),orientation:'auto','view-count':$('view-count').value,'jump-coordinate':'ab1','jump-base':'1'}};
+          const entry={read:parsed,readHash:hash,fileSize:file.size,group:'',draft:Review.create(),result:null,trimMethod:parsed.qualities?'Mott':'manuale',trimCutoff:cutoff,autoEmpty:trim.empty,viewStart:Math.max(0,trim.start-6),selected:null,alignmentPage:0,elapsed:null,analysisTrim:null,mapping:new Map(),controls:{'trim-start':String(trim.start+1),'trim-end':String(trim.end),cutoff:String(cutoff),orientation:'auto','view-count':$('view-count').value,'jump-coordinate':'ab1','jump-base':'1'}};
           sessions.push(entry);added.push(entry);
         }catch(error){failures.push(file.name+': '+t(error.message));}
       }
@@ -1478,7 +1599,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     if(!activeSession||state.busy||loading||referenceLoading)return;
     const entry=activeSession,index=sessions.indexOf(entry);
     if(index<0)return;
-    if(!window.confirm(t('Rimuovere questa lettura dalla sessione? Il suo trimming e allineamento andranno persi. Il file AB1 originale non verrà modificato.')+'\n\n'+entry.read.fileName))return;
+    if(!window.confirm(t('Rimuovere questa lettura dalla sessione? Il suo trimming e allineamento andranno persi. Il file AB1 originale non verrà modificato.')+(entry.draft.history.length?'\n'+t('Anche le revisioni manuali di questa lettura andranno perse.'):'')+'\n\n'+entry.read.fileName))return;
     // Remove by entry identity, not filename: duplicate filenames are legal.
     sessions.splice(index,1);compareState.chosen.delete(entry);
     compareState.signature='';compareState.selected=null;
@@ -1536,7 +1657,10 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     const rejected=Boolean(state.result && !state.result.summary.accepted);
     $('trace-provisional').hidden=!rejected;
     text('trace-provisional',hasTraceAlignment()?'Allineamento non accettato — visualizzazione provvisoria. Coordinate e differenze sono ipotesi da verificare sui picchi, non varianti confermate.':'Allineamento non accettato — nessuna regione della reference utilizzabile. È mostrata solo la traccia AB1 originale.');
-    const canvas=$('trace-canvas'),rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+    const canvas=$('trace-canvas'),draft=activeSession?.draft;
+    const hasEdits=Boolean(state.result&&(draft?.bases.size||draft?.insertions.size)),dy=hasEdits?18:0;
+    canvas.parentElement.classList.toggle('has-manual-edits',hasEdits);
+    const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
     if(rect.width<1)return;
     canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
     const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);const w=rect.width,h=rect.height;ctx.clearRect(0,0,w,h);
@@ -1550,7 +1674,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     for(const b of ['A','C','G','T'])for(let i=Math.floor(sampleLo);i<=Math.ceil(sampleHi);i++){const value=read.channels[b][i];if(value>maximum)maximum=value;if(value<minimum)minimum=value;}
     // A fixed, contrasting reference lane makes the aligned bases unmistakable.
     ctx.fillStyle=palette.refLane;ctx.fillRect(0,33,w,19);
-    ctx.fillStyle=palette.sampleLane;ctx.fillRect(0,53,w,39);
+    ctx.fillStyle=palette.sampleLane;ctx.fillRect(0,53,w,39+dy);
     let trim={start:0,end:0};try{trim=region();}catch{}
     for(let i=lo;i<hi;i++) {
       const x1=x(i? (peaks[i-1]+peaks[i])/2:sampleLo),x2=x(i+1<peaks.length?(peaks[i]+peaks[i+1])/2:sampleHi);
@@ -1565,9 +1689,9 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     ctx.fillStyle=palette.ink;ctx.fillText(t('Campione'),4,65);
     if(aligned){ctx.font='bold 10px Arial';ctx.fillStyle=palette.marker;ctx.fillText(t('Differenze'),4,85);}
     if(!aligned){ctx.font='11px Arial';ctx.fillStyle=palette.refLabel;ctx.fillText(t(state.result?'Nessuna regione della reference utilizzabile per la visualizzazione.':'Premi Allinea alla rCRS per visualizzare le basi di riferimento'),left+5,47);}
-    ctx.strokeStyle=palette.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,241);ctx.lineTo(right,241);ctx.moveTo(left,314);ctx.lineTo(right,314);ctx.stroke();
-    const y=value=>239-(value-minimum)/(maximum-minimum)*144;
-    ctx.save();ctx.beginPath();ctx.rect(left,92,width,152);ctx.clip();
+    ctx.strokeStyle=palette.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,241+dy);ctx.lineTo(right,241+dy);ctx.moveTo(left,314+dy);ctx.lineTo(right,314+dy);ctx.stroke();
+    const y=value=>239+dy-(value-minimum)/(maximum-minimum)*144;
+    ctx.save();ctx.beginPath();ctx.rect(left,92+dy,width,152);ctx.clip();
     for(const b of ['G','C','A','T']){
       // Complement the dye channel and mirror its x-axis, not just the labels.
       const channel=read.channels[reverse?Core.reverseComplement(b):b];
@@ -1576,8 +1700,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     }
     ctx.restore();
     const qmax=Math.max(60,...(read.qualities||[]));
-    ctx.setLineDash([3,3]);ctx.strokeStyle=palette.qLine;ctx.beginPath();ctx.moveTo(left,314-20/qmax*50);ctx.lineTo(right,314-20/qmax*50);ctx.stroke();ctx.setLineDash([]);
-    ctx.textAlign='left';ctx.font='8px system-ui';ctx.fillStyle=palette.label;ctx.fillText('Q20',2,314-20/qmax*50+3);
+    ctx.setLineDash([3,3]);ctx.strokeStyle=palette.qLine;ctx.beginPath();ctx.moveTo(left,314+dy-20/qmax*50);ctx.lineTo(right,314+dy-20/qmax*50);ctx.stroke();ctx.setLineDash([]);
+    ctx.textAlign='left';ctx.font='8px system-ui';ctx.fillStyle=palette.label;ctx.fillText('Q20',2,314+dy-20/qmax*50+3);
     for(let i=lo;i<hi;i++){
       const px=x(peaks[i]),base=reverse?Core.reverseComplement(read.sequence[i]):read.sequence[i],q=read.qualities?.[i],mapped=state.mapping.get(i);
       ctx.textAlign='center';ctx.font='8px system-ui';ctx.fillStyle=palette.label;
@@ -1592,7 +1716,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
           ctx.fillText(mapped.op==='?'?'?':'*',px,88);
         }
       }
-      if(q!==undefined&&q!==null){const bw=Math.max(2,Math.min(12,width/(hi-lo)*.65));ctx.fillStyle=q<20?palette.qLow:palette.qHigh;ctx.fillRect(px-bw/2,314-q/qmax*50,bw,q/qmax*50);if(hi-lo<=50&&(width/(hi-lo)>12||i%5===0)){ctx.fillStyle=palette.label;ctx.font='8px system-ui';ctx.fillText(String(q),px,261);}}
+      if(q!==undefined&&q!==null){const bw=Math.max(2,Math.min(12,width/(hi-lo)*.65));ctx.fillStyle=q<20?palette.qLow:palette.qHigh;ctx.fillRect(px-bw/2,314+dy-q/qmax*50,bw,q/qmax*50);if(hi-lo<=50&&(width/(hi-lo)>12||i%5===0)){ctx.fillStyle=palette.label;ctx.font='8px system-ui';ctx.fillText(String(q),px,261+dy);}}
     }
     // A deletion has no AB1 peak. Mark the boundary, not a neighboring base.
     if(aligned){
@@ -1609,15 +1733,92 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       }
     }
     text('trace-alignment-note',aligned?(reverse?'Cromatogramma e campione in reverse complement, nel verso rCRS. Le posizioni AB1 originali decrescono.':'Cromatogramma e campione nel verso rCRS (forward).')+' Riga Reference = basi rCRS allineate; · = base AB1 non allineata; − = gap nella reference. * = differenza candidata (sostituzione o indel); ? = base ambigua; D = delezione tra picchi (dettagli nella tabella allineamento).':state.result?'Nessuna regione della reference utilizzabile per la visualizzazione.':'Reference e campione allineato disponibili dopo l’allineamento.');
+    // Edited calls are a separate annotation lane: the original trace and labels remain untouched.
+    if(hasEdits){
+        ctx.font='bold 10px ui-monospace,monospace';ctx.fillStyle=palette.qLow;ctx.textAlign='left';ctx.fillText('Edit',4,103);ctx.textAlign='center';
+        for(let i=lo;i<hi;i++){
+          if(i<trim.start||i>=trim.end)continue;
+          if(draft.bases.has(i))ctx.fillText(Review.orient(draft.bases.get(i),reverse)||'−',x(peaks[i]),103);
+          if(i>lo&&i>trim.start&&draft.insertions.has(i)){
+            const inserted=Review.orient(draft.insertions.get(i),reverse),px=(x(peaks[i-1])+x(peaks[i]))/2;
+            ctx.fillText('+'+(hi-lo<=15&&inserted.length<=3?inserted:inserted.length),px,103);
+          }
+        }
+    }
     plotGeometry={left,right,sampleLo,sampleHi,lo,hi,width,reverse};
   }
+  let reviewContext=null;
+  function reviewPreview(){
+    if(!state.result||!activeSession||!state.analysisTrim)return null;
+    return Review.preview(activeSession.draft,state.read.sequence,state.analysisTrim,state.result.orientation==='reverse');
+  }
+  function renderReview(force=false){
+    const draft=activeSession?.draft,preview=reviewPreview(),panel=$('manual-review');
+    panel.hidden=!draft||(!state.result&&!draft.history.length);
+    $('review-result-note').hidden=!preview?.edits.length;
+    $('export-edited-result').hidden=!preview?.edits.length;
+    $('export-edited-result').disabled=!preview?.sequence.length;
+    if(panel.hidden){reviewContext=null;return;}
+    const i=state.selected,trim=state.analysisTrim,reverse=traceReversed(),action=$('review-action').value;
+    const ready=!!preview&&!state.busy&&!loading&&!referenceLoading;
+    const selected=ready&&i!==null&&i>=trim.start&&i<trim.end;
+    const isInsertion=action==='before'||action==='after';
+    const b=selected&&isInsertion?Review.boundary(i,action,reverse):null;
+    const valid=selected&&(!isInsertion||(b>trim.start&&b<trim.end));
+    $('review-action').disabled=!selected;
+    $('review-value').disabled=!valid||action==='delete'||action==='restore';
+    $('review-apply').disabled=!valid;
+    $('review-undo').disabled=!ready||!draft.history.length;
+    $('review-reset').disabled=!ready||!draft.history.length;
+    $('export-edited').disabled=!ready||!preview?.sequence.length||!preview.edits.length;
+    $('export-edits').disabled=!ready||!draft.history.length;
+    text('review-count',preview?`${preview.edits.length} ${preview.edits.length===1?'modifica':'modifiche'} · ${preview.sequence.length} bp`:'Revisione conservata');
+    $('review-preview').value=preview?wrap(preview.sequence):'';
+    if(!preview)text('review-selection','Riallinea la lettura per visualizzare ed esportare la revisione conservata.');
+    else if(!selected)text('review-selection','Seleziona un picco all’interno del trimming.');
+    else{
+      const original=Review.orient(state.read.sequence[i],reverse),corrected=Review.orient(draft.bases.has(i)?draft.bases.get(i):state.read.sequence[i],reverse)||'−';
+      const m=state.mapping.get(i);
+      setText($('review-selection'),`AB1 ${i+1}${m?.rcrsPos!=null?' · rCRS '+m.rcrsPos:''} · ${original} → ${corrected}`,false);
+    }
+    text('review-hint',isInsertion?(valid?'Sequenza nel verso visualizzato; lascia vuoto per rimuovere un inserimento manuale.':'Inserimento possibile solo tra due basi conservate.'):action==='replace'?'Una base DNA IUPAC (N se incerta).':'');
+    const changed=force||!reviewContext||reviewContext.entry!==activeSession||reviewContext.i!==i||reviewContext.action!==action||reviewContext.reverse!==reverse||reviewContext.result!==state.result;
+    if(changed){
+      $('review-value').value=selected?(isInsertion?Review.orient(draft.insertions.get(b)||'',reverse):action==='replace'?Review.orient(draft.bases.has(i)?draft.bases.get(i):state.read.sequence[i],reverse):''):'';
+      text('review-feedback','');
+    }
+    reviewContext={entry:activeSession,i,action,reverse,result:state.result};
+    if(preview?.excludedEditCount)text('review-count',`${preview.edits.length} ${preview.edits.length===1?'modifica':'modifiche'} · ${preview.sequence.length} bp · ${preview.excludedEditCount} fuori trimming`);
+    if(preview&&!preview.sequence.length)text('review-feedback','Sequenza revisionata vuota: esportazione FASTA non disponibile.');
+  }
+  function redrawReview(){drawTrace();renderInspector();renderReview(true);}
+  function applyReview(){
+    if($('review-apply').disabled)return;
+    try{
+      const changed=Review.change(activeSession.draft,state.read.sequence,state.analysisTrim,state.selected,$('review-action').value,$('review-value').value,traceReversed());
+      redrawReview();text('review-feedback',changed?'Modifica applicata alla sequenza revisionata.':'Nessuna modifica.');
+    }catch(error){text('review-feedback',error.message);}
+  }
+  function exportReview(kind){
+    const preview=reviewPreview();if(!preview)return;
+    const name=cleanName(state.read.fileName),r=state.result,trim=state.analysisTrim;
+    if(kind==='fasta'&&preview.sequence.length&&preview.edits.length){
+      const label=`${name}_edited trim_AB1=${trim.start+1}-${trim.end} orientation=${r.orientation} manual_edits=${preview.edits.length} original_alignment_accepted=${r.summary.accepted} edited_alignment=not_recomputed`;
+      download(name+'_edited.fasta','>'+label+'\n'+wrap(preview.sequence)+'\n');
+    }else if(kind==='log'){
+      const all=Review.preview(activeSession.draft,state.read.sequence,{start:0,end:state.read.sequence.length});
+      download(name+'_edits.json',JSON.stringify({tool:'SangerLab',version:'1.2.0',inputFile:state.read.fileName,inputSha256:state.readHash,trimAB1:[trim.start+1,trim.end],exportOrientation:r.orientation,originalAlignmentAccepted:r.summary.accepted,editedAlignmentRecomputed:false,coordinateConvention:'Original AB1 one-based positions; insertion between two one-based AB1 positions. Alleles in original AB1 orientation. No Phred assigned to manually edited calls.',edits:preview.edits,allSessionEdits:all.edits,excludedEditCount:preview.excludedEditCount,editedSequence:preview.sequence},null,2)+'\n','application/json');
+    }
+  }
   function renderInspector() {
+    renderReview();
     renderPairReview();
     const box=$('base-inspector');
     if(!state.read||state.selected===null){box.replaceChildren(element('span','Seleziona una base nel cromatogramma. Le barre inferiori rappresentano i Phred score originali; la linea tratteggiata indica Q20.','muted'));return;}
     const i=state.selected,read=state.read,q=read.qualities?.[i],c=hasTraceAlignment()?state.mapping.get(i):null;
     const shown=traceReversed()?Core.reverseComplement(read.sequence[i]):read.sequence[i];
     const fields=[['Base visualizzata',shown],['Posizione AB1',String(i+1)],['Phred originale',q===undefined?'assente':'Q'+q],['P(errore) nominale',q===undefined?'—':(100*Math.pow(10,-q/10)).toLocaleString(locale(),{maximumSignificantDigits:3})+'%'],['Posizione rCRS',c?(c.rcrsPos===null?'inserzione':String(c.rcrsPos)):'non allineata'],['Posizione FASTA',c?(c.fastaPos===null?'inserzione':String(c.fastaPos)):'—']];
+    if(state.result&&activeSession?.draft.bases.has(i))fields.push(['Base revisionata',Review.orient(activeSession.draft.bases.get(i),traceReversed())||'−']);
     if(c&&hasTraceAlignment())fields.push(['Base reference (rCRS)',c.refBase],['Campione nel verso rCRS',c.readBase]);
     box.replaceChildren();fields.forEach(([label,value],index)=>{const item=element('div',undefined,'inspect-item');item.append(element('small',label));const strong=element('strong',value,index===0?'base-large':'');if(index===0)strong.style.color=colors[shown]||palette.amb;item.append(strong);box.append(item);});
     if(state.result&&!state.result.summary.accepted&&hasTraceAlignment())box.append(element('span','Coordinate e confronto con la reference provvisori.','small check-fail'));
@@ -1881,7 +2082,13 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       const q=element('td',v.quality===null?(v.flankQuality===null?'—':'fianchi ≥ '+v.flankQuality):String(v.quality),v.lowQuality?'low-quality':'');tr.append(q);
       let note=v.type==='SNP'?(v.quality<20?'Qualità bassa · rivedere':v.quality<30?'Q20–29 · rivedere':'Candidata · verificare il picco'):v.type==='AMBIGUOUS'?'Base ambigua · non risolta':v.placementAmbiguous?'Ripetizione · posizione non univoca':'Indel · rappresentazione non normalizzata';
       if(v.type==='INS')note+='; coordinate fra le due ancore';if(v.type==='DEL')note+='; Q dei fianchi';
-      tr.append(element('td',note,'note-cell'));const action=element('td');const index=variantIndex(v);if(index!==null){const button=element('button','Vedi picco','button small-button');button.addEventListener('click',()=>{jumpToRead(index);$('trace-title').scrollIntoView({behavior:'smooth',block:'start'});});action.append(button);}else action.textContent='—';tr.append(action);body.append(tr);
+      tr.append(element('td',note,'note-cell'));const action=element('td');const index=variantIndex(v);if(index!==null){const button=element('button','Vedi picco','button small-button');button.addEventListener('click',()=>{jumpToRead(index);$('trace-title').scrollIntoView({behavior:'smooth',block:'start'});});action.append(button);}else action.textContent='—';
+      if(v.type==='DEL'&&hasTraceAlignment()){
+        const cols=state.result.columns,j=cols.findIndex(c=>c.op==='D'&&c.rcrsPos===v.positions[0]);
+        const left=j>0?cols[j-1]?.readIndex0:null,right=j>=0?cols[j+v.positions.length]?.readIndex0:null;
+        if(left!=null&&right!=null&&Math.abs(left-right)===1){const edit=element('button','Revisiona gap','button small-button');edit.addEventListener('click',()=>{jumpToRead(left);$('review-action').value='after';renderReview(true);$('manual-review').scrollIntoView({behavior:'smooth',block:'center'});$('review-value').focus({preventScroll:true});});action.append(edit);}
+      }
+      tr.append(action);body.append(tr);
     }
   }
   function renderAlignment() {
@@ -1908,7 +2115,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   const cell=value=>String(value??'').replace(/[\t\r\n]/g,' ');
   const tsv=rows=>rows.map(row=>row.map(cell).join('\t')).join('\n')+'\n';
   function report() {
-    return {tool:'SangerLab',version:'1.1.5',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
+    return {tool:'SangerLab',version:'1.2.0',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
   }
   function exportResults(kind) {
     if(!state.result)return;const name=cleanName(state.read.fileName),r=state.result,s=r.summary,trim=state.analysisTrim;
@@ -1927,6 +2134,14 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     }
     if(kind==='report')download(name+'_report.json',JSON.stringify(report(),null,2)+'\n','application/json');
   }
+  $('review-action').addEventListener('change',()=>renderReview(true));
+  $('review-apply').addEventListener('click',applyReview);
+  $('review-value').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyReview();}});
+  $('review-undo').addEventListener('click',()=>{if(!$('review-undo').disabled&&Review.undo(activeSession.draft)){redrawReview();text('review-feedback','Ultima modifica annullata.');}});
+  $('review-reset').addEventListener('click',()=>{if(!$('review-reset').disabled&&window.confirm(t('Ripristinare tutte le chiamate originali di questa lettura?'))){Review.clear(activeSession.draft);redrawReview();text('review-feedback','Chiamate originali ripristinate.');}});
+  $('export-edited').addEventListener('click',()=>exportReview('fasta'));
+  $('export-edited-result').addEventListener('click',()=>exportReview('fasta'));
+  $('export-edits').addEventListener('click',()=>exportReview('log'));
   $('ab1-file').addEventListener('change',event=>{const files=Array.from(event.target.files);event.target.value='';loadReads(files);});
   for(const id of readSelectors)$(id).addEventListener('change',event=>{if(!loading&&!state.busy&&!referenceLoading)restoreSession(sessions[Number(event.target.value)]);});
   $('remove-read').addEventListener('click',removeActiveRead);

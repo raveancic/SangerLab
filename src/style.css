@@ -162,3 +162,11 @@ main{padding-inline:clamp(26px,4vw,64px)}
 .active-read-control select{width:100%;min-width:0}
 .button.remove-read{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;white-space:nowrap}
 .button.remove-read:hover:not(:disabled){background:var(--pink);color:#171717}
+
+/* Non-destructive manual review of original AB1 calls. */
+.manual-review{margin:14px 0;padding:14px;border:2px solid var(--edge);border-radius:5px;background:var(--surface)}
+.manual-review[hidden]{display:none}.review-head,.review-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.review-head{justify-content:space-between}.review-head h3{margin:0}.review-controls{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px;align-items:start;margin:10px 0}.review-controls .button{align-self:start;margin-top:24px}.review-actions{margin:9px 0}.manual-review textarea{width:100%;resize:vertical;min-height:84px;font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap;padding:9px;background:var(--surface);color:var(--ink);border:2px solid var(--edge)}.manual-review #review-feedback:empty{display:none}.manual-review #review-selection{overflow-wrap:anywhere}.review-controls input{min-width:0;width:100%}.review-controls select{min-width:0;width:100%}@media(max-width:680px){.review-controls{grid-template-columns:minmax(0,1fr)}.review-controls .button{margin-top:0}.review-actions .button{flex:1 1 auto}}
+
+.trace-card .canvas-wrap.has-manual-edits,.trace-card .canvas-wrap.has-manual-edits canvas{height:348px}
+
+.review-controls #review-value{min-height:44px;padding:8px 10px;border:2px solid var(--edge);border-radius:4px;background:var(--surface);color:var(--ink);font:700 15px ui-monospace,monospace;text-transform:uppercase}

@@ -55,3 +55,9 @@ test('read removal confirmation and empty state are bilingual',()=>{
   assert.match(tr('Rimuovere questa lettura dalla sessione? Il suo trimming e allineamento andranno persi. Il file AB1 originale non verrà modificato.','en'),/original AB1 file will not be modified/);
   assert.equal(tr('Lettura rimossa. Nessun cromatogramma caricato. Puoi aprire altri file AB1.','en'),'Read removed. No chromatograms loaded. You can open more AB1 files.');
 });
+
+test('manual editing interface and counts are bilingual',()=>{
+  assert.equal(tr('Scarica FASTA revisionato','en'),'Download reviewed FASTA');
+  assert.equal(tr('1 modifica · 857 bp','en'),'1 edit · 857 bp');
+  assert.equal(tr('2 modifiche · 857 bp · 1 fuori trimming','en'),'2 edits · 857 bp · 1 outside trim');
+});
