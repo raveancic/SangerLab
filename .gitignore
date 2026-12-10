@@ -6,6 +6,8 @@
 *_qualities.tsv
 *_trimmed.fasta
 *_edited.fasta
+*_trimmed.fasta.gz
+*_edited.fasta.gz
 *_edits.json
 *_alignment.fasta
 validation/

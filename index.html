@@ -205,6 +205,11 @@ main{padding-inline:clamp(26px,4vw,64px)}
 .trace-card .canvas-wrap.has-manual-edits,.trace-card .canvas-wrap.has-manual-edits canvas{height:348px}
 
 .review-controls #review-value{min-height:44px;padding:8px 10px;border:2px solid var(--edge);border-radius:4px;background:var(--surface);color:var(--ink);font:700 15px ui-monospace,monospace;text-transform:uppercase}
+
+/* iOS/iPadOS file-picker guidance, readable in both themes. */
+.ipad-export-note{display:flex;align-items:flex-start;gap:9px;margin:12px 0;padding:10px 12px;border:1.5px solid #a87b17;border-radius:6px;background:#fff3c4;color:#392d13;line-height:1.55;overflow-wrap:anywhere}
+.ipad-export-note>span:first-child{flex-shrink:0;font-size:16px;font-weight:700;line-height:1.15}
+:root[data-theme="dark"] .ipad-export-note,body[data-theme="dark"] .ipad-export-note{background:#433514;color:#fff0bd;border-color:#c49a39}
 </style>
 </head>
 <body>
@@ -298,7 +303,8 @@ main{padding-inline:clamp(26px,4vw,64px)}
         <p id="review-feedback" class="small" role="status" aria-live="polite"></p>
         <div class="review-actions"><button id="review-undo" type="button" class="button">Annulla ultima modifica</button><button id="review-reset" type="button" class="button quiet">Ripristina tutte le basi</button></div>
         <label class="field">Anteprima sequenza revisionata<textarea id="review-preview" rows="4" readonly spellcheck="false" wrap="soft"></textarea></label>
-        <div class="review-actions"><button id="export-edited" type="button" class="button primary">Scarica FASTA revisionato</button><button id="export-edits" type="button" class="button">Registro modifiche JSON</button></div>
+        <div class="review-actions"><button id="export-edited" type="button" class="button primary">Scarica FASTA revisionato</button><button id="export-edited-gzip" type="button" class="button primary">Scarica FASTA revisionato (.fasta.gz)</button><button id="export-edits" type="button" class="button">Registro modifiche JSON</button></div>
+        <p class="ipad-export-note small"><span aria-hidden="true">ⓘ</span><span>Nota per gli utenti iPad e iPhone: a causa delle possibili limitazioni del selettore dei file di iOS/iPadOS, HaploGrep potrebbe non consentire il caricamento dei file .fasta. Utilizza il formato .fasta.gz e caricalo direttamente, senza decomprimerlo. Il contenuto della sequenza rimane invariato.</span></p>
         <p class="method-note">Le modifiche sono separate dalle chiamate AB1. Picchi, Phred, allineamento e differenze originali restano invariati. Il FASTA revisionato non è riallineato né validato automaticamente. Le basi aggiunte non hanno un picco o un Phred assegnato.</p>
       </section>
       <div id="pair-review" class="pair-review" hidden></div><p id="trace-alignment-note" class="small muted" aria-live="polite">Reference e campione allineato disponibili dopo l’allineamento.</p><div class="trace-foot"><span>Traccia nel verso rCRS dopo un allineamento utilizzabile per la visualizzazione; prima, nel verso originale AB1. Gli allineamenti non accettati sono provvisori.</span><span>Zone grigie = escluse dal trimming · Q &lt; 20 = qualità bassa</span></div>
@@ -336,7 +342,8 @@ main{padding-inline:clamp(26px,4vw,64px)}
         <div class="results-tabs" role="tablist" aria-label="Risultati"><button id="tab-variants" class="tab active" role="tab" aria-selected="true" aria-controls="variants-panel">Differenze <span id="variant-count">0</span></button><button id="tab-alignment" class="tab" role="tab" aria-selected="false" aria-controls="alignment-panel">Allineamento base per base</button></div>
         <div id="variants-panel" role="tabpanel" aria-labelledby="tab-variants"><p class="small muted">Differenze candidate rispetto alla reference. Tocca «Vedi picco» per tornare alla traccia. La qualità è quella della chiamata nel file, non una probabilità di variante.</p><div class="table-scroll"><table id="variants-table"><thead><tr><th>Tipo</th><th>rCRS</th><th>FASTA</th><th>Ref → lettura</th><th>Q</th><th>Valutazione</th><th>Traccia</th></tr></thead><tbody id="variants-body"></tbody></table></div><div id="no-variants" class="no-variants" hidden>Nessuna differenza nel segmento allineato.</div></div>
         <div id="alignment-panel" role="tabpanel" aria-labelledby="tab-alignment" hidden><div class="alignment-nav"><button id="align-prev" class="button">← Precedenti</button><span id="align-range" class="small"></span><button id="align-next" class="button">Successive →</button></div><p class="small muted">Scorri orizzontalmente se necessario. Le celle viola indicano differenze; quelle tratteggiate, qualità bassa. «+» = inserzione nella lettura; «−» = gap.</p><div class="table-scroll alignment-scroll" id="alignment-grid"></div></div>
-        <div class="export-row"><span class="eyebrow">ESPORTA</span><button id="export-fasta" class="button">Lettura FASTA originale</button><button id="export-edited-result" class="button primary" hidden>FASTA revisionato</button><button id="export-alignment" class="button">Allineamento FASTA</button><button id="export-variants" class="button">Differenze TSV</button><button id="export-quality" class="button">Qualità TSV</button><button id="export-report" class="button">Report JSON</button></div>
+        <div class="export-row"><span class="eyebrow">ESPORTA</span><button id="export-fasta" class="button">Lettura FASTA originale</button><button id="export-fasta-gzip" class="button primary">FASTA originale (.fasta.gz)</button><button id="export-edited-result" class="button primary" hidden>FASTA revisionato</button><button id="export-edited-result-gzip" class="button primary" hidden>FASTA revisionato (.fasta.gz)</button><button id="export-alignment" class="button">Allineamento FASTA</button><button id="export-variants" class="button">Differenze TSV</button><button id="export-quality" class="button">Qualità TSV</button><button id="export-report" class="button">Report JSON</button></div>
+        <p class="ipad-export-note small"><span aria-hidden="true">ⓘ</span><span>Nota per gli utenti iPad e iPhone: a causa delle possibili limitazioni del selettore dei file di iOS/iPadOS, HaploGrep potrebbe non consentire il caricamento dei file .fasta. Utilizza il formato .fasta.gz e caricalo direttamente, senza decomprimerlo. Il contenuto della sequenza rimane invariato.</span></p>
         <p class="method-note">Il FASTA contiene la lettura rifilata nell'orientamento della reference. Non è un consenso di più letture. Le regioni senza dati non vengono riempite con basi della reference.</p>
       </div>
     </section>
@@ -871,6 +878,12 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
 (function () {
   "use strict";
   const messages = {
+  "Scarica FASTA revisionato (.fasta.gz)": "Download reviewed FASTA (.fasta.gz)",
+  "FASTA originale (.fasta.gz)": "Original FASTA (.fasta.gz)",
+  "FASTA revisionato (.fasta.gz)": "Reviewed FASTA (.fasta.gz)",
+  "Nota per gli utenti iPad e iPhone: a causa delle possibili limitazioni del selettore dei file di iOS/iPadOS, HaploGrep potrebbe non consentire il caricamento dei file .fasta. Utilizza il formato .fasta.gz e caricalo direttamente, senza decomprimerlo. Il contenuto della sequenza rimane invariato.": "Note for iPad and iPhone users: due to possible iOS/iPadOS file picker limitations, HaploGrep may not allow the selection of .fasta files. Use the .fasta.gz format and upload it directly without decompressing it. The sequence content remains unchanged.",
+  "Compressione gzip non supportata da questo browser. Aggiorna il browser o esporta il FASTA non compresso.": "Gzip compression is not supported by this browser. Update the browser or export the uncompressed FASTA.",
+  "Impossibile esportare il FASTA compresso. Riprova o scarica il FASTA non compresso.": "Unable to export compressed FASTA. Try again or download the uncompressed FASTA.",
   "Riga Edit in arancione: nuova base, − = base rimossa, + = inserimento manuale tra due picchi.": "Orange Edit row: new base, − = removed call, + = manual insertion between two peaks.",
   "Revisione manuale della sequenza": "Manual sequence review",
   "Seleziona un picco e correggi la chiamata solo se il cromatogramma lo giustifica. Non correggere una variante soltanto perché differisce dalla reference.": "Select a peak and correct the call only when supported by the chromatogram. Do not correct a variant solely because it differs from the reference.",
@@ -1756,8 +1769,10 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     const draft=activeSession?.draft,preview=reviewPreview(),panel=$('manual-review');
     panel.hidden=!draft||(!state.result&&!draft.history.length);
     $('review-result-note').hidden=!preview?.edits.length;
-    $('export-edited-result').hidden=!preview?.edits.length;
-    $('export-edited-result').disabled=!preview?.sequence.length;
+    const canExportEdited=!!preview?.sequence.length&&!!preview.edits.length&&!state.busy&&!loading&&!referenceLoading;
+    for(const id of ['export-edited-result','export-edited-result-gzip']){
+      $(id).hidden=!preview?.edits.length;$(id).disabled=!canExportEdited;
+    }
     if(panel.hidden){reviewContext=null;return;}
     const i=state.selected,trim=state.analysisTrim,reverse=traceReversed(),action=$('review-action').value;
     const ready=!!preview&&!state.busy&&!loading&&!referenceLoading;
@@ -1770,7 +1785,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     $('review-apply').disabled=!valid;
     $('review-undo').disabled=!ready||!draft.history.length;
     $('review-reset').disabled=!ready||!draft.history.length;
-    $('export-edited').disabled=!ready||!preview?.sequence.length||!preview.edits.length;
+    for(const id of ['export-edited','export-edited-gzip'])$(id).disabled=!canExportEdited;
     $('export-edits').disabled=!ready||!draft.history.length;
     text('review-count',preview?`${preview.edits.length} ${preview.edits.length===1?'modifica':'modifiche'} · ${preview.sequence.length} bp`:'Revisione conservata');
     $('review-preview').value=preview?wrap(preview.sequence):'';
@@ -1802,12 +1817,12 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   function exportReview(kind){
     const preview=reviewPreview();if(!preview)return;
     const name=cleanName(state.read.fileName),r=state.result,trim=state.analysisTrim;
-    if(kind==='fasta'&&preview.sequence.length&&preview.edits.length){
+    if((kind==='fasta'||kind==='fasta-gzip')&&preview.sequence.length&&preview.edits.length){
       const label=`${name}_edited trim_AB1=${trim.start+1}-${trim.end} orientation=${r.orientation} manual_edits=${preview.edits.length} original_alignment_accepted=${r.summary.accepted} edited_alignment=not_recomputed`;
-      download(name+'_edited.fasta','>'+label+'\n'+wrap(preview.sequence)+'\n');
+      downloadFasta(name+'_edited.fasta','>'+label+'\n'+wrap(preview.sequence)+'\n',kind==='fasta-gzip');
     }else if(kind==='log'){
       const all=Review.preview(activeSession.draft,state.read.sequence,{start:0,end:state.read.sequence.length});
-      download(name+'_edits.json',JSON.stringify({tool:'SangerLab',version:'1.2.0',inputFile:state.read.fileName,inputSha256:state.readHash,trimAB1:[trim.start+1,trim.end],exportOrientation:r.orientation,originalAlignmentAccepted:r.summary.accepted,editedAlignmentRecomputed:false,coordinateConvention:'Original AB1 one-based positions; insertion between two one-based AB1 positions. Alleles in original AB1 orientation. No Phred assigned to manually edited calls.',edits:preview.edits,allSessionEdits:all.edits,excludedEditCount:preview.excludedEditCount,editedSequence:preview.sequence},null,2)+'\n','application/json');
+      download(name+'_edits.json',JSON.stringify({tool:'SangerLab',version:'1.2.2',inputFile:state.read.fileName,inputSha256:state.readHash,trimAB1:[trim.start+1,trim.end],exportOrientation:r.orientation,originalAlignmentAccepted:r.summary.accepted,editedAlignmentRecomputed:false,coordinateConvention:'Original AB1 one-based positions; insertion between two one-based AB1 positions. Alleles in original AB1 orientation. No Phred assigned to manually edited calls.',edits:preview.edits,allSessionEdits:all.edits,excludedEditCount:preview.excludedEditCount,editedSequence:preview.sequence},null,2)+'\n','application/json');
     }
   }
   function renderInspector() {
@@ -2098,29 +2113,47 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     for(const row of [{name:'rCRS',key:'rcrsPos',coord:true},{name:'FASTA',key:'fastaPos',coord:true},{name:'Reference',key:'refBase'},{name:'Lettura',key:'readBase'},{name:'Q',key:'quality'},{name:'AB1',key:'readPos',coord:true}]){const tr=element('tr');tr.append(element('th',row.name,'row-name'));for(const c of slice){let val=c[row.key];if(val===null)val=row.key.includes('Pos')&&c.op==='I'?'+':'−';const td=element('td',String(val),(row.coord?'coord ':'')+(['X','I','D','?'].includes(c.op)?'mismatch ':'')+(c.lowQuality?'lowq ':'')+(c.rcrsPos===1?'origin-cell ':'')+(c.readIndex0!==null?'base-click':''));if(row.key==='readBase'||row.key==='refBase')td.style.color=colors[c[row.key]]||palette.amb;if(c.readIndex0!==null)td.addEventListener('click',()=>jumpToRead(c.readIndex0));tr.append(td);}body.append(tr);}table.append(body);$('alignment-grid').replaceChildren(table);
   }
   function download(name,content,type='text/plain;charset=utf-8') {
-    const fasta = name.endsWith('.fasta');
+    const fasta = name.endsWith('.fasta'),gzip=name.endsWith('.fasta.gz');
     // FASTA is a file, not a text preview: preserve exact UTF-8 bytes and the filename.
     // An octet-stream avoids a text/plain-to-.txt association on some mobile browsers.
     const payload = fasta
       ? new File([new TextEncoder().encode(content)], name, {type:'application/octet-stream'})
+      : gzip ? new File([content],name,{type:'application/gzip'})
       : new Blob([content], {type});
     const url=URL.createObjectURL(payload);
     const a=element('a');a.href=url;a.download=name;document.body.append(a);
     a.click();a.remove();
     // Mobile download managers may consume blob URLs asynchronously.
-    setTimeout(()=>URL.revokeObjectURL(url),fasta?60000:1000);
+    setTimeout(()=>URL.revokeObjectURL(url),fasta||gzip?60000:1000);
+  }
+  // Use native gzip (RFC 1952), never merely rename the text file. Capture the
+  // complete FASTA before awaiting compression, so read switches cannot change it.
+  async function downloadFasta(name,content,gzip=false){
+    if(!gzip){download(name,content);return;}
+    if(typeof CompressionStream!=='function'){
+      window.alert(t('Compressione gzip non supportata da questo browser. Aggiorna il browser o esporta il FASTA non compresso.'));return;
+    }
+    try{
+      const bytes=new TextEncoder().encode(content);
+      const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
+      const compressed=await new Response(stream).arrayBuffer();
+      download(name+'.gz',compressed,'application/gzip');
+    }catch(error){
+      console.error('FASTA gzip export:',error);
+      window.alert(t('Impossibile esportare il FASTA compresso. Riprova o scarica il FASTA non compresso.'));
+    }
   }
   const wrap=seq=>(seq.match(/.{1,80}/g)||[]).join('\n');
   const cleanName=name=>name.replace(/\.[^.]+$/,'').replace(/[^A-Za-z0-9_-]/g,'_').slice(0,100)||'lettura';
   const cell=value=>String(value??'').replace(/[\t\r\n]/g,' ');
   const tsv=rows=>rows.map(row=>row.map(cell).join('\t')).join('\n')+'\n';
   function report() {
-    return {tool:'SangerLab',version:'1.2.0',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
+    return {tool:'SangerLab',version:'1.2.2',generatedAt:new Date().toISOString(),input:{fileName:state.read.fileName,sha256:state.readHash,baseCount:state.read.sequence.length,tags:state.read.tags},reference:{name:state.reference.name,accession:'NC_012920.1',sequenceSha256:state.referenceHash,length:N,originRcrs1:state.origin,exactRotationVerified:true},coordinateConvention:'All public positions 1-based; trim.start zero-based inclusive, trim.end zero-based exclusive. Insertions between leftAnchor/rightAnchor; not mitochondrial-normalized.',trim:state.analysisTrim,analysis:state.result,elapsedMs:state.elapsed,scope:'Single original basecaller read; no consensus, no heteroplasmy estimate, no haplogroup assignment.'};
   }
   function exportResults(kind) {
     if(!state.result)return;const name=cleanName(state.read.fileName),r=state.result,s=r.summary,trim=state.analysisTrim;
     const label=`${name} trim_AB1=${trim.start+1}-${trim.end} orientation=${r.orientation} rCRS=${s.rcrsStart}-${s.rcrsEnd} wraps_origin=${s.wrapsRcrs} accepted=${s.accepted}`;
-    if(kind==='fasta')download(name+'_trimmed.fasta','>'+label+'\n'+wrap(r.sequence)+'\n');
+    if(kind==='fasta'||kind==='fasta-gzip')downloadFasta(name+'_trimmed.fasta','>'+label+'\n'+wrap(r.sequence)+'\n',kind==='fasta-gzip');
     if(kind==='alignment')download(name+'_alignment.fasta','>rCRS_aligned rCRS='+s.rcrsStart+'-'+s.rcrsEnd+'\n'+wrap(r.alignment.reference)+'\n>'+label+'\n'+wrap(r.alignment.query)+'\n');
     if(kind==='variants'){
       const rows=[['type','rcrs_position_or_between_anchors','fasta_position_or_between_anchors','ref','alt','read_pos_AB1','basecaller_phred','flank_phred_min','low_quality_Q20','placement_ambiguous','left_anchor_rcrs','right_anchor_rcrs','left_anchor_observed','right_anchor_observed','alignment_accepted','note']];
@@ -2141,6 +2174,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   $('review-reset').addEventListener('click',()=>{if(!$('review-reset').disabled&&window.confirm(t('Ripristinare tutte le chiamate originali di questa lettura?'))){Review.clear(activeSession.draft);redrawReview();text('review-feedback','Chiamate originali ripristinate.');}});
   $('export-edited').addEventListener('click',()=>exportReview('fasta'));
   $('export-edited-result').addEventListener('click',()=>exportReview('fasta'));
+  for(const id of ['export-edited-gzip','export-edited-result-gzip'])$(id).addEventListener('click',()=>exportReview('fasta-gzip'));
   $('export-edits').addEventListener('click',()=>exportReview('log'));
   $('ab1-file').addEventListener('change',event=>{const files=Array.from(event.target.files);event.target.value='';loadReads(files);});
   for(const id of readSelectors)$(id).addEventListener('change',event=>{if(!loading&&!state.busy&&!referenceLoading)restoreSession(sessions[Number(event.target.value)]);});
@@ -2263,7 +2297,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   });
   for(const [tab,other,panel,otherPanel] of [['tab-variants','tab-alignment','variants-panel','alignment-panel'],['tab-alignment','tab-variants','alignment-panel','variants-panel']])$(tab).addEventListener('click',()=>{$(tab).className='tab active';$(tab).setAttribute('aria-selected','true');$(other).className='tab';$(other).setAttribute('aria-selected','false');$(panel).hidden=false;$(otherPanel).hidden=true;});
   $('align-prev').addEventListener('click',()=>{state.alignmentPage--;renderAlignment();});$('align-next').addEventListener('click',()=>{state.alignmentPage++;renderAlignment();});
-  for(const kind of ['fasta','alignment','variants','quality','report'])$('export-'+kind).addEventListener('click',()=>exportResults(kind));
+  for(const kind of ['fasta','fasta-gzip','alignment','variants','quality','report'])$('export-'+kind).addEventListener('click',()=>exportResults(kind));
   const drop=$('read-drop');for(const name of ['dragenter','dragover'])drop.addEventListener(name,e=>{e.preventDefault();drop.classList.add('dragging');});
   for(const name of ['dragleave','drop'])drop.addEventListener(name,e=>{e.preventDefault();drop.classList.remove('dragging');if(name==='drop')loadReads(e.dataTransfer.files);});
   $('theme-toggle').addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';applyTheme(next);savePreference('sangerlab-theme',next);});

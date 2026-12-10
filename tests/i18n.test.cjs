@@ -61,3 +61,15 @@ test('manual editing interface and counts are bilingual',()=>{
   assert.equal(tr('1 modifica · 857 bp','en'),'1 edit · 857 bp');
   assert.equal(tr('2 modifiche · 857 bp · 1 fuori trimming','en'),'2 edits · 857 bp · 1 outside trim');
 });
+
+test('compressed FASTA export labels and browser fallback are bilingual',()=>{
+  assert.equal(tr('FASTA originale (.fasta.gz)','en'),'Original FASTA (.fasta.gz)');
+  assert.equal(tr('Scarica FASTA revisionato (.fasta.gz)','en'),'Download reviewed FASTA (.fasta.gz)');
+  assert.equal(tr('FASTA revisionato (.fasta.gz)','en'),'Reviewed FASTA (.fasta.gz)');
+  assert.match(tr('Compressione gzip non supportata da questo browser. Aggiorna il browser o esporta il FASTA non compresso.','en'),/not supported/);
+});
+
+test("iPad export guidance is bilingual",()=>{
+  assert.equal(tr('Nota per gli utenti iPad e iPhone: a causa delle possibili limitazioni del selettore dei file di iOS/iPadOS, HaploGrep potrebbe non consentire il caricamento dei file .fasta. Utilizza il formato .fasta.gz e caricalo direttamente, senza decomprimerlo. Il contenuto della sequenza rimane invariato.',"it"),'Nota per gli utenti iPad e iPhone: a causa delle possibili limitazioni del selettore dei file di iOS/iPadOS, HaploGrep potrebbe non consentire il caricamento dei file .fasta. Utilizza il formato .fasta.gz e caricalo direttamente, senza decomprimerlo. Il contenuto della sequenza rimane invariato.');
+  assert.equal(tr('Nota per gli utenti iPad e iPhone: a causa delle possibili limitazioni del selettore dei file di iOS/iPadOS, HaploGrep potrebbe non consentire il caricamento dei file .fasta. Utilizza il formato .fasta.gz e caricalo direttamente, senza decomprimerlo. Il contenuto della sequenza rimane invariato.',"en"),'Note for iPad and iPhone users: due to possible iOS/iPadOS file picker limitations, HaploGrep may not allow the selection of .fasta files. Use the .fasta.gz format and upload it directly without decompressing it. The sequence content remains unchanged.');
+});

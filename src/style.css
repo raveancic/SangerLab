@@ -170,3 +170,8 @@ main{padding-inline:clamp(26px,4vw,64px)}
 .trace-card .canvas-wrap.has-manual-edits,.trace-card .canvas-wrap.has-manual-edits canvas{height:348px}
 
 .review-controls #review-value{min-height:44px;padding:8px 10px;border:2px solid var(--edge);border-radius:4px;background:var(--surface);color:var(--ink);font:700 15px ui-monospace,monospace;text-transform:uppercase}
+
+/* iOS/iPadOS file-picker guidance, readable in both themes. */
+.ipad-export-note{display:flex;align-items:flex-start;gap:9px;margin:12px 0;padding:10px 12px;border:1.5px solid #a87b17;border-radius:6px;background:#fff3c4;color:#392d13;line-height:1.55;overflow-wrap:anywhere}
+.ipad-export-note>span:first-child{flex-shrink:0;font-size:16px;font-weight:700;line-height:1.15}
+:root[data-theme="dark"] .ipad-export-note,body[data-theme="dark"] .ipad-export-note{background:#433514;color:#fff0bd;border-color:#c49a39}

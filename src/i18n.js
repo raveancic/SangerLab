@@ -2,6 +2,12 @@
 (function () {
   "use strict";
   const messages = {
+  "Scarica FASTA revisionato (.fasta.gz)": "Download reviewed FASTA (.fasta.gz)",
+  "FASTA originale (.fasta.gz)": "Original FASTA (.fasta.gz)",
+  "FASTA revisionato (.fasta.gz)": "Reviewed FASTA (.fasta.gz)",
+  "Nota per gli utenti iPad e iPhone: a causa delle possibili limitazioni del selettore dei file di iOS/iPadOS, HaploGrep potrebbe non consentire il caricamento dei file .fasta. Utilizza il formato .fasta.gz e caricalo direttamente, senza decomprimerlo. Il contenuto della sequenza rimane invariato.": "Note for iPad and iPhone users: due to possible iOS/iPadOS file picker limitations, HaploGrep may not allow the selection of .fasta files. Use the .fasta.gz format and upload it directly without decompressing it. The sequence content remains unchanged.",
+  "Compressione gzip non supportata da questo browser. Aggiorna il browser o esporta il FASTA non compresso.": "Gzip compression is not supported by this browser. Update the browser or export the uncompressed FASTA.",
+  "Impossibile esportare il FASTA compresso. Riprova o scarica il FASTA non compresso.": "Unable to export compressed FASTA. Try again or download the uncompressed FASTA.",
   "Riga Edit in arancione: nuova base, − = base rimossa, + = inserimento manuale tra due picchi.": "Orange Edit row: new base, − = removed call, + = manual insertion between two peaks.",
   "Revisione manuale della sequenza": "Manual sequence review",
   "Seleziona un picco e correggi la chiamata solo se il cromatogramma lo giustifica. Non correggere una variante soltanto perché differisce dalla reference.": "Select a peak and correct the call only when supported by the chromatogram. Do not correct a variant solely because it differs from the reference.",
